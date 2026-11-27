@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+public/audio/cache/
+scripts/hsk30_vi_cache.json
+*.log
+.DS_Store
+Thumbs.db
