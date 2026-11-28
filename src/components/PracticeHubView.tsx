@@ -32,22 +32,21 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
   }, [initialSubTab]);
 
   const tabs: { id: PracticeSubTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dialogues', label: 'Hội thoại đục lỗ', icon: <MessageSquareText className="w-4 h-4 shrink-0" /> },
-    { id: 'listening', label: 'Nghe đoạn văn', icon: <Headphones className="w-4 h-4 shrink-0" /> },
-    { id: 'exams', label: 'Thi thử HSK (15 đề)', icon: <ClipboardCheck className="w-4 h-4 shrink-0" /> },
-    { id: 'arcade', label: 'Mini-Game (4)', icon: <Gamepad2 className="w-4 h-4 shrink-0" /> },
+    { id: 'dialogues', label: 'Hội thoại', icon: <MessageSquareText className="w-4 h-4 shrink-0" /> },
+    { id: 'listening', label: 'Nghe hiểu', icon: <Headphones className="w-4 h-4 shrink-0" /> },
+    { id: 'exams', label: 'Thi thử (15)', icon: <ClipboardCheck className="w-4 h-4 shrink-0" /> },
+    { id: 'arcade', label: 'Mini-Game', icon: <Gamepad2 className="w-4 h-4 shrink-0" /> },
   ];
 
   return (
-    <div className="space-y-5 pb-8">
-      {/* Unified Sub-Tab Pill Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-white border border-[#EDE5D8] shadow-2xs">
+    <div className="space-y-4 pb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-white border border-[#EDE5D8]">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setSub(t.id)}
-            className={`py-2.5 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+            className={`py-2 px-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
               sub === t.id
                 ? 'bg-[#C83E2B] text-white shadow-xs'
                 : 'text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#1C1917]'

@@ -1,15 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Headphones,
-  Play,
-  Square,
-  Volume2,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  Award,
-  RotateCcw,
-} from 'lucide-react';
+import { Play, Square, Volume2, Eye, EyeOff, CheckCircle2, Award, RotateCcw } from 'lucide-react';
 import { LISTENING_PASSAGES, ListeningPassage } from '../data/dialogues';
 import { speakChinese, speakChineseSequence, stopSpeaking, playSfx } from '../utils/audio';
 
@@ -94,46 +84,33 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#EDE5D8] flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-extrabold text-[#1C1917] flex items-center gap-2">
-            <Headphones className="w-5 h-5 text-[#1F6F5B]" />
-            Luyện Nghe hiểu đoạn văn HSK 1–3
-          </h2>
-          <p className="text-xs text-[#78716C] mt-0.5">
-            Nghe trước (ẩn kịch bản) rồi trả lời câu hỏi Đúng/Sai & Trắc nghiệm — sau đó đối chiếu từng câu có Pinyin và dịch nghĩa.
-          </p>
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl px-4 py-3 border border-[#EDE5D8] flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex p-0.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0]">
+          {([0, 1, 2, 3] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => {
+                setLevelFilter(lvl);
+                const list = lvl === 0 ? LISTENING_PASSAGES : LISTENING_PASSAGES.filter((p) => p.level === lvl);
+                if (list.length && !list.some((x) => x.id === activeId)) handleSelectPassage(list[0].id);
+              }}
+              className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                levelFilter === lvl ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'
+              }`}
+            >
+              {lvl === 0 ? `Tất cả (${LISTENING_PASSAGES.length})` : `HSK ${lvl}`}
+            </button>
+          ))}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex p-1 rounded-2xl bg-[#F3EDE3]">
-            {([0, 1, 2, 3] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => {
-                  setLevelFilter(lvl);
-                  const list = lvl === 0 ? LISTENING_PASSAGES : LISTENING_PASSAGES.filter((p) => p.level === lvl);
-                  if (list.length && !list.some((x) => x.id === activeId)) handleSelectPassage(list[0].id);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  levelFilter === lvl ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                }`}
-              >
-                {lvl === 0 ? 'Tất cả (9)' : `HSK ${lvl}`}
-              </button>
-            ))}
-          </div>
-          <span className="px-3 py-1.5 rounded-xl bg-[#1F6F5B]/10 text-[#1F6F5B] text-xs font-bold">
-            Xong {completedIds.length}/{LISTENING_PASSAGES.length}
-          </span>
-        </div>
+        <span className="text-xs font-bold text-[#1F6F5B]">
+          Xong {completedIds.length}/{LISTENING_PASSAGES.length} · Nghe trước rồi trả lời
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-5 items-start">
-        {/* Passage list */}
-        <aside className="bg-white rounded-3xl border border-[#EDE5D8] p-3 space-y-1.5">
+      <div className="grid grid-cols-1 lg:grid-cols-[265px_1fr] gap-4 items-start">
+        <aside className="bg-white rounded-3xl border border-[#EDE5D8] p-2.5 space-y-1">
           {visible.map((p, i) => {
             const done = completedIds.includes(p.id);
             const isSel = p.id === active.id;
@@ -142,59 +119,48 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => handleSelectPassage(p.id)}
-                className={`w-full text-left p-3 rounded-2xl border transition cursor-pointer flex items-start gap-2.5 ${
+                className={`w-full text-left p-2.5 rounded-2xl border transition cursor-pointer flex items-center gap-2.5 ${
                   isSel ? 'bg-[#1F6F5B]/10 border-[#1F6F5B]/40' : 'border-transparent hover:bg-[#FAF7F2]'
                 }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 ${
                     done ? 'bg-[#1F6F5B] text-white' : isSel ? 'bg-[#C83E2B] text-white' : 'bg-[#F3EDE3] text-[#57534E]'
                   }`}
                 >
                   {done ? '✓' : i + 1}
                 </span>
-                <div>
-                  <div className="text-[10px] font-bold uppercase text-[#C83E2B]">
-                    HSK {p.level} • {p.topic}
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#1C1917] truncate">
+                    {levelFilter === 0 && <span className="text-[#C83E2B] mr-1">H{p.level}</span>}
+                    {p.title}
                   </div>
-                  <div className="text-xs font-bold text-[#1C1917]">{p.title}</div>
                 </div>
               </button>
             );
           })}
         </aside>
 
-        {/* Audio Player + Transcript + Questions */}
-        <section className="bg-white rounded-3xl border border-[#EDE5D8] p-5 sm:p-6 space-y-5 animate-pop">
+        <section className="bg-white rounded-3xl border border-[#EDE5D8] p-4 sm:p-5 space-y-4 animate-pop">
           {/* Audio Player Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#1F2937] to-[#1F4A3E] text-white p-5 space-y-4">
+          <div className="rounded-2xl bg-gradient-to-br from-[#1F2937] to-[#1F4A3E] text-white p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-md bg-white/15 text-[11px] font-bold">
-                    HSK {active.level} • {active.topic}
-                  </span>
-                  {completedIds.includes(active.id) && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
-                      <Award className="w-3.5 h-3.5" /> Đã hoàn thành
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-lg sm:text-xl font-extrabold mt-1">{active.title}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-extrabold">{active.title}</h3>
+                {completedIds.includes(active.id) && <Award className="w-4 h-4 text-emerald-300" />}
               </div>
 
-              {/* Speed pills */}
-              <div className="inline-flex p-1 rounded-xl bg-white/10 text-xs">
+              <div className="inline-flex p-0.5 rounded-xl bg-white/10 text-xs">
                 {[
-                  [0.6, '0.6x Chậm'],
-                  [0.82, '0.8x Vừa'],
-                  [1.0, '1.0x Chuẩn'],
+                  [0.6, '0.6x'],
+                  [0.82, '0.8x'],
+                  [1.0, '1.0x'],
                 ].map(([spd, lbl]) => (
                   <button
                     key={String(spd)}
                     type="button"
                     onClick={() => setRate(Number(spd))}
-                    className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition ${
+                    className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
                       rate === spd ? 'bg-white text-[#1C1917]' : 'text-white/80 hover:text-white'
                     }`}
                   >
@@ -204,97 +170,88 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handlePlayPassage}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm cursor-pointer ${
                   playingIdx !== -1 ? 'bg-[#C83E2B] text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-[#1C1917]'
                 }`}
               >
                 {playingIdx !== -1 ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                {playingIdx !== -1
-                  ? `Đang đọc câu ${playingIdx + 1}/${active.sentences.length} (Dừng)`
-                  : 'Phát đoạn văn'}
+                {playingIdx !== -1 ? `Câu ${playingIdx + 1}/${active.sentences.length} · Dừng` : 'Phát đoạn văn'}
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowTranscript((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-bold cursor-pointer"
               >
-                {showTranscript ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                {showTranscript ? 'Ẩn kịch bản' : 'Xem kịch bản văn bản'}
+                {showTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showTranscript ? 'Ẩn kịch bản' : 'Kịch bản'}
               </button>
             </div>
           </div>
 
-          {/* Collapsible Transcript */}
           {showTranscript && (
-            <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2.5 animate-pop">
+            <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2 animate-pop">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#78716C]">
-                  Kịch bản bài nghe (Bấm từng câu để nghe lại)
-                </span>
+                <span className="text-[11px] font-bold text-[#78716C]">Chạm từng câu để nghe lại</span>
                 <button
                   type="button"
                   onClick={() => setShowPinyinVi((v) => !v)}
                   className="text-xs font-bold text-[#1F6F5B] cursor-pointer"
                 >
-                  {showPinyinVi ? 'Chỉ hiện chữ Hán' : 'Hiện Pinyin & Dịch'}
+                  {showPinyinVi ? 'Ẩn Pinyin/Dịch' : 'Hiện Pinyin/Dịch'}
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {active.sentences.map((s, i) => (
                   <div
                     key={i}
                     onClick={() => speakChinese(s.zh, rate)}
-                    className={`p-3 rounded-xl border transition cursor-pointer flex items-start justify-between gap-2 ${
+                    className={`p-2.5 rounded-xl border transition cursor-pointer flex items-start justify-between gap-2 ${
                       playingIdx === i
                         ? 'bg-amber-50 border-[#C83E2B]'
                         : 'bg-white border-[#EDE5D8] hover:border-[#1F6F5B]/50'
                     }`}
                   >
                     <div>
-                      <div className="font-serif-cn text-base font-bold text-[#1C1917]">{s.zh}</div>
+                      <div className="font-serif-cn text-sm sm:text-base font-bold text-[#1C1917]">{s.zh}</div>
                       {showPinyinVi && (
                         <>
-                          <div className="text-xs text-[#C83E2B] font-medium mt-0.5">{s.py}</div>
-                          <div className="text-xs text-[#57534E] mt-0.5">{s.vi}</div>
+                          <div className="text-xs text-[#C83E2B]">{s.py}</div>
+                          <div className="text-xs text-[#57534E]">{s.vi}</div>
                         </>
                       )}
                     </div>
-                    <Volume2 className="w-4 h-4 text-[#A8A29E] shrink-0 mt-1" />
+                    <Volume2 className="w-4 h-4 text-[#A8A29E] shrink-0 mt-0.5" />
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Comprehension Questions */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-extrabold uppercase tracking-wider text-[#1C1917]">
-              Câu hỏi nghe hiểu ({active.questions.length} câu)
-            </h4>
+          <div className="space-y-2.5">
             {active.questions.map((q, idx) => {
               const key = `${active.id}-${idx}`;
               const userChoice = picked[key];
               return (
-                <div key={idx} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2.5">
+                <div key={idx} className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[11px] font-extrabold text-[#C83E2B] uppercase">
-                        Câu {idx + 1} • {q.type === 'tf' ? 'Đúng / Sai' : 'Trắc nghiệm'}
-                      </span>
-                      <div className="font-serif-cn text-base font-bold text-[#1C1917] mt-0.5">{q.questionZh}</div>
+                      <div className="font-serif-cn text-sm sm:text-base font-bold text-[#1C1917]">
+                        <span className="font-sans text-xs text-[#C83E2B] mr-1.5">Câu {idx + 1}.</span>
+                        {q.questionZh}
+                      </div>
                       <div className="text-xs text-[#57534E]">{q.questionVi}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakChinese(q.questionZh, rate)}
-                      className="p-2 rounded-xl bg-white border border-[#E7DDD0] text-[#78716C] hover:text-[#C83E2B] cursor-pointer shrink-0"
+                      className="p-1.5 rounded-xl bg-white border border-[#E7DDD0] text-[#78716C] hover:text-[#C83E2B] cursor-pointer shrink-0"
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
@@ -312,7 +269,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                             playSfx('click', soundEnabled);
                             setPicked((prev) => ({ ...prev, [key]: opt }));
                           }}
-                          className={`py-2.5 px-3 rounded-xl text-left text-xs sm:text-sm font-bold border-2 transition cursor-pointer ${
+                          className={`py-2 px-3 rounded-xl text-left text-xs sm:text-sm font-bold border-2 transition cursor-pointer ${
                             isRight
                               ? 'bg-[#1F6F5B] text-white border-[#1F6F5B]'
                               : isWrong
@@ -330,11 +287,11 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
 
                   {isSubmitted && (
                     <div
-                      className={`text-xs p-2.5 rounded-xl font-medium ${
+                      className={`text-xs p-2 rounded-xl font-medium ${
                         userChoice === q.answer ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
                       }`}
                     >
-                      <strong>{userChoice === q.answer ? '✓ Chính xác: ' : '✗ Chưa đúng: '}</strong>
+                      {userChoice === q.answer ? '✓ ' : '✗ '}
                       {q.explanation}
                     </div>
                   )}
@@ -343,20 +300,19 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
             })}
           </div>
 
-          {/* Submit / Result Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F3EDE3]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F3EDE3]">
             {isSubmitted ? (
               <>
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F6F5B]">
-                  <CheckCircle2 className="w-5 h-5" />
-                  Kết quả: Đúng {correctCount}/{active.questions.length} câu!
+                <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#1F6F5B]">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Đúng {correctCount}/{active.questions.length} câu
                 </div>
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF7F2] border border-[#D6CEC2] text-xs font-bold text-[#1C1917] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#D6CEC2] text-xs font-bold text-[#1C1917] cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Nghe & làm lại
+                  <RotateCcw className="w-3.5 h-3.5" /> Làm lại
                 </button>
               </>
             ) : (
@@ -364,9 +320,9 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                 type="button"
                 disabled={answeredCount < active.questions.length}
                 onClick={handleSubmit}
-                className="px-6 py-2.5 rounded-xl bg-[#C83E2B] disabled:opacity-40 hover:bg-[#B23422] text-white text-sm font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#C83E2B] disabled:opacity-40 hover:bg-[#B23422] text-white text-xs sm:text-sm font-bold cursor-pointer"
               >
-                Nộp bài & Kiểm tra đáp án ({answeredCount}/{active.questions.length})
+                Nộp bài ({answeredCount}/{active.questions.length})
               </button>
             )}
           </div>

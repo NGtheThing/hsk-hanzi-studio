@@ -1,220 +1,168 @@
 import React, { useEffect } from 'react';
-import { X, Volume2, PenTool, CheckCircle2, Sparkles, BookOpen, Snail } from 'lucide-react';
-import { VocabChar, GROUPS, TOPICS } from '../data/vocab';
+import { X, Volume2, PenTool, CheckCircle2, Snail } from 'lucide-react';
+import { HskWord } from '../data/hskWords';
 import { TONE_META } from '../utils/tones';
 import { speakChinese } from '../utils/audio';
-import { HanziStrokeBox, StrokeStepsStrip } from './HanziStrokeBox';
+import { HanziStrokeBox } from './HanziStrokeBox';
 import { VocabProgressItem } from '../utils/storage';
 
 interface CharDetailModalProps {
-  item: VocabChar | null;
+  word: HskWord | null;
   progress?: VocabProgressItem;
   showToneColors: boolean;
   showHanViet: boolean;
   onClose: () => void;
-  onPracticeWrite: (item: VocabChar) => void;
-  onMarkMastered: (id: number) => void;
+  onPracticeWriteChar: (hanzi: string) => void;
+  onMarkMastered: (wordId: number) => void;
 }
 
 export const CharDetailModal: React.FC<CharDetailModalProps> = ({
-  item,
+  word,
   progress,
   showToneColors,
   showHanViet,
   onClose,
-  onPracticeWrite,
+  onPracticeWriteChar,
   onMarkMastered,
 }) => {
   useEffect(() => {
-    if (!item) return;
+    if (!word) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [item, onClose]);
+  }, [word, onClose]);
 
-  if (!item) return null;
+  if (!word) return null;
 
-  const toneMeta = TONE_META[item.tone];
-  const groupInfo = GROUPS.find((g) => g.id === item.group);
-  const topicInfo = TOPICS.find((t) => t.id === item.topic);
-  const box = progress?.box ?? 0;
+  const toneMeta = TONE_META[word.tone];
+  const chars = Array.from(word.hanzi).filter((ch) => /[\u4e00-\u9fff]/.test(ch));
+  const isSingle = chars.length === 1;
+  const mastered = (progress?.box ?? 0) >= 4;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#E7DDD0] overflow-hidden animate-pop my-auto max-h-[92vh] flex flex-col"
+        className="w-full max-w-lg bg-[#FAF7F2] rounded-3xl border border-[#E7DDD0] shadow-2xl overflow-hidden animate-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 bg-white border-b border-[#EDE5D8]">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#C83E2B]/10 text-[#C83E2B]">
-              HSK {item.hsk}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F3EDE3] text-[#57534E]">
-              Nhóm {item.group}
-            </span>
-            {topicInfo && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#1F6F5B]/10 text-[#1F6F5B]">
-                {topicInfo.emoji} {topicInfo.label}
-              </span>
-            )}
-            <span className="text-xs text-[#78716C]">{item.strokes} nét</span>
+        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-[#EDE5D8]">
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#C83E2B] text-white">HSK {word.hsk}</span>
+            <span className="text-[#78716C]">Bài {word.unit} · {word.pos}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-[#F3EDE3] text-[#57534E] transition cursor-pointer"
-            aria-label="Đóng"
+            className="p-1.5 rounded-xl hover:bg-[#FAF7F2] text-[#78716C] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Scrollable body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-[210px_1fr] gap-5 items-start">
-            {/* Animated Stroke Box */}
-            <div className="flex flex-col items-center">
-              <HanziStrokeBox char={item.hanzi} size={196} mode="view" autoPlay />
-            </div>
-
-            {/* Info column */}
-            <div className="space-y-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-baseline gap-3">
-                    <span
-                      className={`text-3xl font-bold tracking-tight ${
-                        showToneColors ? toneMeta.textClass : 'text-[#1C1917]'
-                      }`}
-                    >
-                      {item.pinyin}
-                    </span>
-                    <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-lg border ${toneMeta.bgClass} ${toneMeta.textClass} ${toneMeta.borderClass}`}
-                    >
-                      {toneMeta.name}
-                    </span>
-                  </div>
-                  <h2 className="text-xl font-bold text-[#1C1917] mt-1">{item.meaning}</h2>
-                  {showHanViet && (
-                    <p className="text-sm text-[#57534E] mt-0.5">
-                      Âm Hán Việt: <strong className="text-[#C83E2B] uppercase">{item.hanViet}</strong>
-                    </p>
-                  )}
-                </div>
+        <div className="p-5 space-y-4">
+          {/* Top display */}
+          <div className="bg-white rounded-2xl p-4 border border-[#EDE5D8] flex flex-col sm:flex-row items-center gap-4">
+            {isSingle ? (
+              <HanziStrokeBox char={chars[0]} size={132} mode="view" autoPlay />
+            ) : (
+              <div className="px-4 py-3 rounded-2xl bg-[#FAF7F2] font-hanzi text-5xl font-bold text-[#1C1917]">
+                {word.hanzi}
               </div>
+            )}
 
-              {/* Audio buttons */}
-              <div className="flex flex-wrap gap-2">
+            <div className="text-center sm:text-left space-y-1 flex-1">
+              <div
+                className={`text-2xl font-extrabold ${
+                  showToneColors ? toneMeta.textClass : 'text-[#1C1917]'
+                }`}
+              >
+                {word.pinyin}
+              </div>
+              <div className="text-lg font-bold text-[#1C1917]">{word.meaning}</div>
+              {showHanViet && word.hanViet && (
+                <div className="text-xs font-bold uppercase text-[#C83E2B]">Hán Việt: {word.hanViet}</div>
+              )}
+              {word.trad && <div className="text-xs text-[#78716C]">Phồn thể: {word.trad}</div>}
+            </div>
+          </div>
+
+          {/* Audio buttons */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => speakChinese(word.hanzi, 0.88, 'xiaoxiao')}
+              className="py-2.5 rounded-xl bg-[#C83E2B] hover:bg-[#B23422] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" /> Giọng Nữ
+            </button>
+            <button
+              type="button"
+              onClick={() => speakChinese(word.hanzi, 0.88, 'yunxi')}
+              className="py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#332E2A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" /> Giọng Nam
+            </button>
+            <button
+              type="button"
+              onClick={() => speakChinese(word.hanzi, 0.56)}
+              className="py-2.5 rounded-xl bg-white border border-[#E7DDD0] text-[#1C1917] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Snail className="w-4 h-4 text-[#1F6F5B]" /> Chậm
+            </button>
+          </div>
+
+          {/* Example */}
+          {word.example && (
+            <button
+              type="button"
+              onClick={() => speakChinese(word.example!.zh, 0.84)}
+              className="w-full text-left bg-white rounded-2xl p-3.5 border border-[#EDE5D8] hover:border-[#1F6F5B]/45 transition cursor-pointer"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-serif-cn text-base font-bold text-[#1C1917]">{word.example.zh}</span>
+                <Volume2 className="w-4 h-4 text-[#1F6F5B] shrink-0" />
+              </div>
+              <div className="text-xs text-[#C83E2B] mt-0.5">{word.example.py}</div>
+              <div className="text-xs text-[#57534E] mt-0.5">{word.example.vi}</div>
+            </button>
+          )}
+
+          {/* Write chars + Mark mastered */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {chars.map((ch, i) => (
                 <button
-                  type="button"
-                  onClick={() => speakChinese(item.hanzi, 0.9)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E2D8C8] text-sm font-semibold text-[#1C1917] hover:border-[#C83E2B] hover:text-[#C83E2B] transition cursor-pointer shadow-2xs"
-                >
-                  <Volume2 className="w-4 h-4" />
-                  Đọc chuẩn
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakChinese(item.hanzi, 0.52)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#E2D8C8] text-sm font-medium text-[#57534E] hover:border-[#1F6F5B] hover:text-[#1F6F5B] transition cursor-pointer shadow-2xs"
-                >
-                  <Snail className="w-4 h-4" />
-                  Đọc chậm
-                </button>
-                <button
+                  key={`${ch}-${i}`}
                   type="button"
                   onClick={() => {
                     onClose();
-                    onPracticeWrite(item);
+                    onPracticeWriteChar(ch);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F6F5B] text-white text-sm font-semibold hover:bg-[#185948] transition cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1F6F5B] hover:bg-[#175746] text-white text-xs font-bold cursor-pointer"
                 >
-                  <PenTool className="w-4 h-4" />
-                  Luyện viết chữ này
+                  <PenTool className="w-3.5 h-3.5" />
+                  Viết <span className="font-hanzi text-base leading-none">{ch}</span>
                 </button>
-              </div>
-
-              {/* Compound words */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#EDE5D8]">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#78716C] mb-2 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#C98A1C]" />
-                  Từ ghép HSK thường gặp
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {item.words.map((w, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => speakChinese(w.zh, 0.85)}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#EDE5D8] text-left transition cursor-pointer group"
-                    >
-                      <div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-hanzi text-xl font-bold text-[#1C1917]">{w.zh}</span>
-                          <span className="text-xs font-medium text-[#C83E2B]">{w.py}</span>
-                        </div>
-                        <div className="text-xs text-[#57534E]">{w.vi}</div>
-                      </div>
-                      <Volume2 className="w-4 h-4 text-[#A8A29E] group-hover:text-[#C83E2B] shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
+              ))}
             </div>
-          </div>
 
-          {/* Example Sentence */}
-          <div className="bg-white rounded-2xl p-4 border border-[#EDE5D8]">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#78716C] flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#1F6F5B]" />
-                Câu ví dụ thực tế
-              </span>
-              <button
-                type="button"
-                onClick={() => speakChinese(item.example.zh, 0.82)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F6F5B] hover:underline cursor-pointer"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                Nghe cả câu
-              </button>
-            </div>
-            <p className="font-serif-cn text-lg sm:text-xl font-semibold text-[#1C1917] leading-relaxed">
-              {item.example.zh}
-            </p>
-            <p className="text-sm text-[#C83E2B] font-medium mt-0.5">{item.example.py}</p>
-            <p className="text-sm text-[#57534E] mt-1">{item.example.vi}</p>
-          </div>
-
-          {/* Stroke-by-stroke strip */}
-          <div className="bg-white rounded-2xl p-4 border border-[#EDE5D8]">
-            <StrokeStepsStrip char={item.hanzi} />
-          </div>
-
-          {/* Footer status */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="text-xs text-[#78716C]">
-              {groupInfo?.title} • Đã luyện viết: <strong>{progress?.writtenCount ?? 0}</strong> lần
-            </div>
             <button
               type="button"
-              onClick={() => onMarkMastered(item.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                box >= 4
-                  ? 'bg-[#1F6F5B]/15 text-[#1F6F5B] border border-[#1F6F5B]/30'
-                  : 'bg-[#1C1917] text-white hover:bg-[#332E2A]'
+              onClick={() => {
+                onMarkMastered(word.id);
+                onClose();
+              }}
+              className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                mastered ? 'bg-[#1F6F5B]/15 text-[#1F6F5B]' : 'bg-[#1C1917] text-white'
               }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
-              {box >= 4 ? 'Đã thành thạo chữ này' : 'Đánh dấu đã nhớ (+10 XP)'}
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {mastered ? 'Đã nhớ' : 'Đánh dấu nhớ'}
             </button>
           </div>
         </div>
