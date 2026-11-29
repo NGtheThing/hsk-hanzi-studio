@@ -290,6 +290,8 @@ export function App() {
         {tab === 'pinyin' && (
           <PinyinView
             progress={progress}
+            showVi={progress.exerciseShowVi}
+            onToggleVi={() => setProgress((p) => ({ ...p, exerciseShowVi: !p.exerciseShowVi }))}
             onSkipBasics={(skipped) => setProgress((p) => ({ ...p, skippedPinyinBasics: skipped }))}
             onCompleteBasics={() =>
               setProgress((p) => ({
@@ -319,6 +321,10 @@ export function App() {
           <GrammarView
             completedIds={progress.grammarDone}
             soundEnabled={progress.soundEnabled}
+            showPinyin={progress.exerciseShowPinyin}
+            showVi={progress.exerciseShowVi}
+            onTogglePinyin={() => setProgress((p) => ({ ...p, exerciseShowPinyin: !p.exerciseShowPinyin }))}
+            onToggleVi={() => setProgress((p) => ({ ...p, exerciseShowVi: !p.exerciseShowVi }))}
             onCompleteGrammar={handleCompleteGrammar}
             onInspectWord={(word) => setInspectedWord(word)}
           />
@@ -338,6 +344,8 @@ export function App() {
           <PracticeHubView
             initialSubTab={practiceSubTab}
             progress={progress}
+            onToggleExercisePinyin={() => setProgress((p) => ({ ...p, exerciseShowPinyin: !p.exerciseShowPinyin }))}
+            onToggleExerciseVi={() => setProgress((p) => ({ ...p, exerciseShowVi: !p.exerciseShowVi }))}
             onCompleteDialogue={handleCompleteDialogue}
             onCompletePassage={handleCompletePassage}
             onFinishExam={handleFinishExam}
@@ -419,6 +427,26 @@ export function App() {
                   ))}
                 </div>
               </div>
+
+              <label className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF7F2] cursor-pointer">
+                <span className="text-xs font-bold text-[#1C1917]">Hiện Pinyin trong bài tập</span>
+                <input
+                  type="checkbox"
+                  checked={progress.exerciseShowPinyin}
+                  onChange={(e) => setProgress((p) => ({ ...p, exerciseShowPinyin: e.target.checked }))}
+                  className="w-4 h-4 accent-[#C83E2B]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF7F2] cursor-pointer">
+                <span className="text-xs font-bold text-[#1C1917]">Hiện dịch Tiếng Việt trong bài tập</span>
+                <input
+                  type="checkbox"
+                  checked={progress.exerciseShowVi}
+                  onChange={(e) => setProgress((p) => ({ ...p, exerciseShowVi: e.target.checked }))}
+                  className="w-4 h-4 accent-[#1F6F5B]"
+                />
+              </label>
 
               <label className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF7F2] cursor-pointer">
                 <span className="text-xs font-bold text-[#1C1917]">Tô màu thanh điệu Pinyin</span>

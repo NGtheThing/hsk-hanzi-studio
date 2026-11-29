@@ -25,6 +25,8 @@ export interface UserProgress {
   soundEnabled: boolean;
   showToneColors: boolean;
   showHanViet: boolean;
+  exerciseShowPinyin: boolean;
+  exerciseShowVi: boolean;
   skippedPinyinBasics: boolean;
   pinyinBasicsDone: boolean;
   pinyinCompoundDone: string[];
@@ -72,6 +74,8 @@ export const DEFAULT_PROGRESS: UserProgress = {
   soundEnabled: true,
   showToneColors: true,
   showHanViet: true,
+  exerciseShowPinyin: true,
+  exerciseShowVi: true,
   skippedPinyinBasics: false,
   pinyinBasicsDone: false,
   pinyinCompoundDone: [],

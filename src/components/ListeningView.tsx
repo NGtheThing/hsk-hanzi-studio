@@ -2,16 +2,26 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Square, Volume2, Eye, EyeOff, CheckCircle2, Award, RotateCcw } from 'lucide-react';
 import { LISTENING_PASSAGES, ListeningPassage } from '../data/dialogues';
 import { speakChinese, speakChineseSequence, stopSpeaking, playSfx } from '../utils/audio';
+import { parseBilingualOption, shuffleArray, zhToPinyin } from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 interface ListeningViewProps {
   completedIds: string[];
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onCompletePassage: (id: string) => void;
 }
 
 export const ListeningView: React.FC<ListeningViewProps> = ({
   completedIds,
   soundEnabled,
+  showPinyin,
+  showVi,
+  onTogglePinyin,
+  onToggleVi,
   onCompletePassage,
 }) => {
   const [levelFilter, setLevelFilter] = useState<0 | 1 | 2 | 3>(0);
@@ -19,9 +29,9 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
   const [rate, setRate] = useState(0.82);
   const [playingIdx, setPlayingIdx] = useState(-1);
   const [showTranscript, setShowTranscript] = useState(false);
-  const [showPinyinVi, setShowPinyinVi] = useState(true);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
+  const [shuffleSeed, setShuffleSeed] = useState(() => Math.random());
   const stopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -39,11 +49,18 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
   const active: ListeningPassage = visible.find((p) => p.id === activeId) || visible[0] || LISTENING_PASSAGES[0];
   const isSubmitted = !!submitted[active.id];
 
+  // Randomly shuffle MCQ options on every mount, passage change, or retry (keep TF as Đúng / Sai)
+  const shuffledOptions = useMemo(() => {
+    return active.questions.map((q) => (q.type === 'mcq' ? shuffleArray(q.options) : q.options));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active.id, shuffleSeed]);
+
   const handleSelectPassage = (id: string) => {
     stopRef.current?.();
     setPlayingIdx(-1);
     setActiveId(id);
     setShowTranscript(false);
+    setShuffleSeed(Math.random());
   };
 
   const handlePlayPassage = () => {
@@ -81,6 +98,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
     setPicked(nextPicked);
     setSubmitted((prev) => ({ ...prev, [active.id]: false }));
     setShowTranscript(false);
+    setShuffleSeed(Math.random());
   };
 
   return (
@@ -104,9 +122,18 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
             </button>
           ))}
         </div>
-        <span className="text-xs font-bold text-[#1F6F5B]">
-          Xong {completedIds.length}/{LISTENING_PASSAGES.length} · Nghe trước rồi trả lời
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <ExerciseDisplayToggles
+            showPinyin={showPinyin}
+            showVi={showVi}
+            onTogglePinyin={onTogglePinyin}
+            onToggleVi={onToggleVi}
+          />
+          <span className="text-xs font-bold text-[#1F6F5B]">
+            {completedIds.length}/{LISTENING_PASSAGES.length}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[265px_1fr] gap-4 items-start">
@@ -195,16 +222,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
 
           {showTranscript && (
             <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2 animate-pop">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#78716C]">Chạm từng câu để nghe lại</span>
-                <button
-                  type="button"
-                  onClick={() => setShowPinyinVi((v) => !v)}
-                  className="text-xs font-bold text-[#1F6F5B] cursor-pointer"
-                >
-                  {showPinyinVi ? 'Ẩn Pinyin/Dịch' : 'Hiện Pinyin/Dịch'}
-                </button>
-              </div>
+              <span className="text-[11px] font-bold text-[#78716C]">Kịch bản (chạm từng câu để nghe lại)</span>
               <div className="space-y-1.5">
                 {active.sentences.map((s, i) => (
                   <div
@@ -218,12 +236,8 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                   >
                     <div>
                       <div className="font-serif-cn text-sm sm:text-base font-bold text-[#1C1917]">{s.zh}</div>
-                      {showPinyinVi && (
-                        <>
-                          <div className="text-xs text-[#C83E2B]">{s.py}</div>
-                          <div className="text-xs text-[#57534E]">{s.vi}</div>
-                        </>
-                      )}
+                      {showPinyin && <div className="text-xs text-[#C83E2B]">{s.py}</div>}
+                      {showVi && <div className="text-xs text-[#57534E]">{s.vi}</div>}
                     </div>
                     <Volume2 className="w-4 h-4 text-[#A8A29E] shrink-0 mt-0.5" />
                   </div>
@@ -236,15 +250,19 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
             {active.questions.map((q, idx) => {
               const key = `${active.id}-${idx}`;
               const userChoice = picked[key];
+              const qPinyin = showPinyin ? zhToPinyin(q.questionZh) : '';
+              const opts = shuffledOptions[idx] || q.options;
+
               return (
-                <div key={idx} className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2">
+                <div key={idx} className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="space-y-0.5">
                       <div className="font-serif-cn text-sm sm:text-base font-bold text-[#1C1917]">
                         <span className="font-sans text-xs text-[#C83E2B] mr-1.5">Câu {idx + 1}.</span>
                         {q.questionZh}
                       </div>
-                      <div className="text-xs text-[#57534E]">{q.questionVi}</div>
+                      {qPinyin && <div className="text-xs font-medium text-[#C83E2B]">{qPinyin}</div>}
+                      {showVi && <div className="text-xs text-[#57534E]">{q.questionVi}</div>}
                     </div>
                     <button
                       type="button"
@@ -256,10 +274,13 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                   </div>
 
                   <div className={`grid gap-2 ${q.type === 'tf' ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
-                    {q.options.map((opt) => {
+                    {opts.map((opt) => {
                       const selected = userChoice === opt;
                       const isRight = isSubmitted && opt === q.answer;
                       const isWrong = isSubmitted && selected && opt !== q.answer;
+                      const parsed = parseBilingualOption(opt);
+                      const isDark = isRight || isWrong || selected;
+
                       return (
                         <button
                           key={opt}
@@ -269,7 +290,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                             playSfx('click', soundEnabled);
                             setPicked((prev) => ({ ...prev, [key]: opt }));
                           }}
-                          className={`py-2 px-3 rounded-xl text-left text-xs sm:text-sm font-bold border-2 transition cursor-pointer ${
+                          className={`py-2.5 px-3 rounded-xl text-left border-2 transition cursor-pointer ${
                             isRight
                               ? 'bg-[#1F6F5B] text-white border-[#1F6F5B]'
                               : isWrong
@@ -279,7 +300,25 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                                   : 'bg-white hover:bg-[#F3EDE3] text-[#1C1917] border-[#E7DDD0]'
                           }`}
                         >
-                          {opt}
+                          {parsed.zh ? (
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-baseline gap-x-2">
+                                <span className="font-serif-cn text-sm sm:text-base font-bold">{parsed.zh}</span>
+                                {showPinyin && parsed.py && (
+                                  <span className={`text-xs font-semibold ${isDark ? 'text-amber-200' : 'text-[#C83E2B]'}`}>
+                                    {parsed.py}
+                                  </span>
+                                )}
+                              </div>
+                              {showVi && parsed.vi && (
+                                <div className={`text-xs font-medium ${isDark ? 'text-white/85' : 'text-[#57534E]'}`}>
+                                  {parsed.vi}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs sm:text-sm font-bold">{opt}</span>
+                          )}
                         </button>
                       );
                     })}

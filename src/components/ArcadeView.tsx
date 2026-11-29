@@ -17,20 +17,19 @@ import { ALL_GRAMMAR_LESSONS } from './GrammarView';
 import { TONE_META } from '../utils/tones';
 import { speakChinese, playSfx } from '../utils/audio';
 import { UserProgress } from '../utils/storage';
+import { hidePromptTranslation, shuffleArray, shuffleTokens, zhToPinyin } from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 interface ArcadeViewProps {
   progress: UserProgress;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onAddXp: (amount: number, highScoreUpdate?: Partial<UserProgress['highScores']>) => void;
 }
 
-function shuffleArr<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
+const shuffleArr = shuffleArray;
 
 // ==================== GAME 1: HANZI MATCH ====================
 interface MatchTile {
@@ -44,10 +43,12 @@ interface MatchTile {
 const MatchGame: React.FC<{
   pool: HskWord[];
   soundEnabled: boolean;
+  showPinyin: boolean;
+  onTogglePinyin: () => void;
   bestSec: number | null;
   onExit: () => void;
   onFinish: (xp: number, sec: number) => void;
-}> = ({ pool, soundEnabled, bestSec, onExit, onFinish }) => {
+}> = ({ pool, soundEnabled, showPinyin, onTogglePinyin, bestSec, onExit, onFinish }) => {
   const [tiles, setTiles] = useState<MatchTile[]>([]);
   const [selected, setSelected] = useState<MatchTile | null>(null);
   const [matchedIds, setMatchedIds] = useState<Set<number>>(new Set());
@@ -131,7 +132,8 @@ const MatchGame: React.FC<{
         >
           <ArrowLeft className="w-4 h-4" /> Thoát
         </button>
-        <div className="flex items-center gap-2 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <ExerciseDisplayToggles hideViToggle showPinyin={showPinyin} showVi={false} onTogglePinyin={onTogglePinyin} />
           <span className="px-2.5 py-1 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0] inline-flex items-center gap-1">
             <Timer className="w-3.5 h-3.5 text-[#C83E2B]" /> {elapsed}s
           </span>
@@ -180,9 +182,11 @@ const MatchGame: React.FC<{
                   </span>
                 ) : (
                   <>
-                    <span className={`text-[11px] font-bold ${isSelected ? 'text-amber-200' : 'text-[#C83E2B]'}`}>
-                      {t.sub}
-                    </span>
+                    {showPinyin && (
+                      <span className={`text-[11px] font-bold ${isSelected ? 'text-amber-200' : 'text-[#C83E2B]'}`}>
+                        {t.sub}
+                      </span>
+                    )}
                     <span className="text-xs font-bold mt-1 line-clamp-2">{t.label}</span>
                   </>
                 )}
@@ -199,10 +203,12 @@ const MatchGame: React.FC<{
 const BlitzGame: React.FC<{
   pool: HskWord[];
   soundEnabled: boolean;
+  showPinyin: boolean;
+  onTogglePinyin: () => void;
   bestScore: number;
   onExit: () => void;
   onFinish: (xp: number, score: number) => void;
-}> = ({ pool, soundEnabled, bestScore, onExit, onFinish }) => {
+}> = ({ pool, soundEnabled, showPinyin, onTogglePinyin, bestScore, onExit, onFinish }) => {
   const [timeLeft, setTimeLeft] = useState(60);
   const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
@@ -289,7 +295,8 @@ const BlitzGame: React.FC<{
         >
           <ArrowLeft className="w-4 h-4" /> Thoát
         </button>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <ExerciseDisplayToggles hideViToggle showPinyin={showPinyin} showVi={false} onTogglePinyin={onTogglePinyin} />
           <div className="flex items-center gap-0.5">
             {[0, 1, 2].map((i) => (
               <Heart key={i} className={`w-4 h-4 ${i < lives ? 'fill-[#C83E2B] text-[#C83E2B]' : 'text-[#E7DDD0]'}`} />
@@ -346,7 +353,7 @@ const BlitzGame: React.FC<{
             ) : (
               <>
                 <div className="text-xl sm:text-2xl font-extrabold text-[#1C1917]">{q.target.meaning}</div>
-                <div className="text-sm font-bold text-[#C83E2B] mt-1">{q.target.pinyin}</div>
+                {showPinyin && <div className="text-sm font-bold text-[#C83E2B] mt-1">{q.target.pinyin}</div>}
               </>
             )}
           </div>
@@ -362,11 +369,14 @@ const BlitzGame: React.FC<{
                 {q.mode === 'hanzi-to-vi' ? (
                   <div>
                     <div className="text-sm font-bold text-[#1C1917] line-clamp-2">{opt.meaning}</div>
-                    <div className="text-xs text-[#78716C] mt-0.5">{opt.pinyin}</div>
+                    {showPinyin && <div className="text-xs text-[#78716C] mt-0.5">{opt.pinyin}</div>}
                   </div>
                 ) : (
-                  <div className={`font-hanzi text-[#1C1917] ${opt.hanzi.length > 2 ? 'text-2xl' : 'text-4xl'}`}>
-                    {opt.hanzi}
+                  <div className="flex flex-col items-center">
+                    <div className={`font-hanzi text-[#1C1917] ${opt.hanzi.length > 2 ? 'text-2xl' : 'text-4xl'}`}>
+                      {opt.hanzi}
+                    </div>
+                    {showPinyin && <div className="text-xs font-semibold text-[#C83E2B] mt-0.5">{opt.pinyin}</div>}
                   </div>
                 )}
               </button>
@@ -382,9 +392,11 @@ const BlitzGame: React.FC<{
 const ToneSniperGame: React.FC<{
   pool: HskWord[];
   soundEnabled: boolean;
+  showVi: boolean;
+  onToggleVi: () => void;
   onExit: () => void;
   onFinish: (xp: number, score: number) => void;
-}> = ({ pool, soundEnabled, onExit, onFinish }) => {
+}> = ({ pool, soundEnabled, showVi, onToggleVi, onExit, onFinish }) => {
   const tonedPool = useMemo(() => {
     const singles = pool.filter((v) => v.hanzi.length === 1 && v.tone >= 1 && v.tone <= 4);
     if (singles.length >= 6) return singles;
@@ -430,7 +442,7 @@ const ToneSniperGame: React.FC<{
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-[#EDE5D8] space-y-4 max-w-xl mx-auto animate-pop">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
           onClick={onExit}
@@ -438,9 +450,12 @@ const ToneSniperGame: React.FC<{
         >
           <ArrowLeft className="w-4 h-4" /> Thoát
         </button>
-        <span className="font-extrabold text-[#1F6F5B]">
-          Câu {round}/{TOTAL_ROUNDS} · Đúng {score}
-        </span>
+        <div className="flex items-center gap-2">
+          <ExerciseDisplayToggles hidePinyinToggle showPinyin={false} showVi={showVi} onToggleVi={onToggleVi} />
+          <span className="font-extrabold text-[#1F6F5B]">
+            Câu {round}/{TOTAL_ROUNDS} · Đúng {score}
+          </span>
+        </div>
       </div>
 
       {done ? (
@@ -468,7 +483,8 @@ const ToneSniperGame: React.FC<{
           <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] text-center space-y-2.5">
             <div className="font-hanzi text-7xl text-[#1C1917] leading-none">{target.hanzi}</div>
             <div className="text-sm font-bold text-[#57534E]">
-              {target.pinyinPlain} · {target.meaning.split(',')[0]}
+              {target.pinyinPlain}
+              {showVi && ` · ${target.meaning.split(',')[0]}`}
             </div>
             <div className="flex justify-center gap-2">
               <button
@@ -529,9 +545,13 @@ const ToneSniperGame: React.FC<{
 // ==================== GAME 4: SENTENCE ARCHITECT ====================
 const SentenceArchitectGame: React.FC<{
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onExit: () => void;
   onFinish: (xp: number, score: number) => void;
-}> = ({ soundEnabled, onExit, onFinish }) => {
+}> = ({ soundEnabled, showPinyin, showVi, onTogglePinyin, onToggleVi, onExit, onFinish }) => {
   const allOrderExercises = useMemo(() => {
     const list: { promptVi: string; tokens: string[]; answer: string; explanation: string; level: number }[] = [];
     for (const g of ALL_GRAMMAR_LESSONS) {
@@ -539,7 +559,7 @@ const SentenceArchitectGame: React.FC<{
         if (ex.type === 'order' && ex.tokens) {
           list.push({
             promptVi: ex.promptVi,
-            tokens: ex.tokens,
+            tokens: shuffleTokens(ex.tokens, ex.answer),
             answer: ex.answer,
             explanation: ex.explanation,
             level: g.level,
@@ -593,7 +613,7 @@ const SentenceArchitectGame: React.FC<{
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-[#EDE5D8] space-y-4 max-w-xl mx-auto animate-pop">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
           onClick={onExit}
@@ -601,9 +621,17 @@ const SentenceArchitectGame: React.FC<{
         >
           <ArrowLeft className="w-4 h-4" /> Thoát
         </button>
-        <span className="font-extrabold text-[#C83E2B]">
-          Câu {Math.min(idx + 1, allOrderExercises.length)}/{allOrderExercises.length} · Đúng {score}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExerciseDisplayToggles
+            showPinyin={showPinyin}
+            showVi={showVi}
+            onTogglePinyin={onTogglePinyin}
+            onToggleVi={onToggleVi}
+          />
+          <span className="font-extrabold text-[#C83E2B]">
+            Câu {Math.min(idx + 1, allOrderExercises.length)}/{allOrderExercises.length} · Đúng {score}
+          </span>
+        </div>
       </div>
 
       {done ? (
@@ -625,7 +653,9 @@ const SentenceArchitectGame: React.FC<{
           <div className="space-y-3.5">
             <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8]">
               <span className="text-[10px] font-bold text-[#C83E2B]">HSK {cur.level}</span>
-              <h3 className="text-base font-extrabold text-[#1C1917] mt-0.5">{cur.promptVi}</h3>
+              <h3 className="text-base font-extrabold text-[#1C1917] mt-0.5">
+                {showVi ? cur.promptVi : hidePromptTranslation(cur.promptVi)}
+              </h3>
             </div>
 
             <div
@@ -656,19 +686,21 @@ const SentenceArchitectGame: React.FC<{
             <div className="flex flex-wrap gap-1.5">
               {cur.tokens.map((tok, i) => {
                 const used = chosen.includes(i);
+                const tokPy = showPinyin ? zhToPinyin(tok) : '';
                 return (
                   <button
                     key={i}
                     type="button"
                     disabled={used}
                     onClick={() => handleToggle(i)}
-                    className={`px-3.5 py-2 rounded-xl font-serif-cn text-base font-bold border-2 cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl border-2 cursor-pointer flex flex-col items-center leading-tight ${
                       used
                         ? 'opacity-30 border-transparent bg-[#F3EDE3]'
                         : 'bg-white border-[#E7DDD0] hover:border-[#C83E2B]'
                     }`}
                   >
-                    {tok}
+                    <span className="font-serif-cn text-base font-bold text-[#1C1917]">{tok}</span>
+                    {tokPy && <span className="text-[10px] font-semibold text-[#C83E2B]">{tokPy}</span>}
                   </button>
                 );
               })}
@@ -713,7 +745,14 @@ const SentenceArchitectGame: React.FC<{
 };
 
 // ==================== MAIN ARCADE HUB ====================
-export const ArcadeView: React.FC<ArcadeViewProps> = ({ progress, onAddXp }) => {
+export const ArcadeView: React.FC<ArcadeViewProps> = ({
+  progress,
+  showPinyin,
+  showVi,
+  onTogglePinyin,
+  onToggleVi,
+  onAddXp,
+}) => {
   const [activeGame, setActiveGame] = useState<'hub' | 'match' | 'blitz' | 'tone' | 'sentence'>('hub');
   const [scope, setScope] = useState<'all' | 'hsk1' | 'hsk2' | 'hsk3' | number>('all');
 
@@ -730,6 +769,8 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({ progress, onAddXp }) => 
       <MatchGame
         pool={pool}
         soundEnabled={progress.soundEnabled}
+        showPinyin={showPinyin}
+        onTogglePinyin={onTogglePinyin}
         bestSec={progress.highScores.matchBestSec}
         onExit={() => setActiveGame('hub')}
         onFinish={(xp, sec) => {
@@ -746,6 +787,8 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({ progress, onAddXp }) => 
       <BlitzGame
         pool={pool}
         soundEnabled={progress.soundEnabled}
+        showPinyin={showPinyin}
+        onTogglePinyin={onTogglePinyin}
         bestScore={progress.highScores.blitzBest}
         onExit={() => setActiveGame('hub')}
         onFinish={(xp, score) => onAddXp(xp, { blitzBest: Math.max(progress.highScores.blitzBest, score) })}
@@ -758,6 +801,8 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({ progress, onAddXp }) => 
       <ToneSniperGame
         pool={pool}
         soundEnabled={progress.soundEnabled}
+        showVi={showVi}
+        onToggleVi={onToggleVi}
         onExit={() => setActiveGame('hub')}
         onFinish={(xp, score) => onAddXp(xp, { toneBest: Math.max(progress.highScores.toneBest, score) })}
       />
@@ -768,6 +813,10 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({ progress, onAddXp }) => 
     return (
       <SentenceArchitectGame
         soundEnabled={progress.soundEnabled}
+        showPinyin={showPinyin}
+        showVi={showVi}
+        onTogglePinyin={onTogglePinyin}
+        onToggleVi={onToggleVi}
         onExit={() => setActiveGame('hub')}
         onFinish={(xp, score) => onAddXp(xp, { sentenceBest: Math.max(progress.highScores.sentenceBest, score) })}
       />

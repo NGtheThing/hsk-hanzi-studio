@@ -13,6 +13,10 @@ export interface DialogueLine {
   /** Display template with ___ if this line has a blank */
   templateZh: string;
   py: string;
+  /** Pinyin with ___ placed at the exact blank position */
+  templatePy?: string;
+  /** Exact Pinyin for the missing word */
+  answerPy?: string;
   vi: string;
   blank?: DialogueBlank;
 }
@@ -62,6 +66,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '你好！请问，你叫什么名字？',
         templateZh: '你好！请问，你叫 ___ 名字？',
         py: 'Nǐ hǎo! Qǐngwèn, nǐ jiào shénme míngzi?',
+        templatePy: 'Nǐ hǎo! Qǐngwèn, nǐ jiào ___ míngzi?',
+        answerPy: 'shénme',
         vi: 'Xin chào! Xin hỏi bạn tên là gì?',
         blank: {
           id: 'b1',
@@ -75,6 +81,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '你好！我叫小兰。我是越南人，你呢？',
         templateZh: '你好！我叫小兰。我是越南人，你 ___ ？',
         py: 'Nǐ hǎo! Wǒ jiào Xiǎolán. Wǒ shì Yuènán rén, nǐ ne?',
+        templatePy: 'Nǐ hǎo! Wǒ jiào Xiǎolán. Wǒ shì Yuènán rén, nǐ ___ ?',
+        answerPy: 'ne',
         vi: 'Chào bạn! Mình tên Tiểu Lan. Mình là người Việt Nam, còn bạn thì sao?',
         blank: {
           id: 'b2',
@@ -95,6 +103,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '你也是这里的学生吗？',
         templateZh: '你也 ___ 这里的学生吗？',
         py: 'Nǐ yě shì zhèlǐ de xuésheng ma?',
+        templatePy: 'Nǐ yě ___ zhèlǐ de xuésheng ma?',
+        answerPy: 'shì',
         vi: 'Bạn cũng là học sinh ở đây phải không?',
         blank: {
           id: 'b3',
@@ -108,6 +118,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '对，我们一起去教室吧！',
         templateZh: '对，我们一起去教室 ___ ！',
         py: 'Duì, wǒmen yìqǐ qù jiàoshì ba!',
+        templatePy: 'Duì, wǒmen yìqǐ qù jiàoshì ___ !',
+        answerPy: 'ba',
         vi: 'Đúng vậy, chúng ta cùng đi tới phòng học nhé!',
         blank: {
           id: 'b4',
@@ -136,6 +148,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '这些红苹果多少钱？',
         templateZh: '这些红苹果 ___ 钱？',
         py: 'Zhèxiē hóng píngguǒ duōshao qián?',
+        templatePy: 'Zhèxiē hóng píngguǒ ___ qián?',
+        answerPy: 'duōshao',
         vi: 'Chỗ táo đỏ này bao nhiêu tiền?',
         blank: {
           id: 'b1',
@@ -149,6 +163,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '十块钱三个，非常甜！',
         templateZh: '十块钱三 ___ ，非常甜！',
         py: 'Shí kuài qián sān gè, fēicháng tián!',
+        templatePy: 'Shí kuài qián sān ___ , fēicháng tián!',
+        answerPy: 'gè',
         vi: 'Mười tệ ba quả, vô cùng ngọt luôn!',
         blank: {
           id: 'b2',
@@ -162,6 +178,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '好，我要三个苹果和一个西瓜。',
         templateZh: '好，我 ___ 三个苹果和一个西瓜。',
         py: 'Hǎo, wǒ yào sān gè píngguǒ hé yí gè xīguā.',
+        templatePy: 'Hǎo, wǒ ___ sān gè píngguǒ hé yí gè xīguā.',
+        answerPy: 'yào',
         vi: 'Được, tôi lấy ba quả táo và một quả dưa hấu.',
         blank: {
           id: 'b3',
@@ -190,6 +208,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '现在几点了？',
         templateZh: '现在 ___ 点了？',
         py: 'Xiànzài jǐ diǎn le?',
+        templatePy: 'Xiànzài ___ diǎn le?',
+        answerPy: 'jǐ',
         vi: 'Bây giờ là mấy giờ rồi?',
         blank: {
           id: 'b1',
@@ -203,6 +223,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '现在十一点半了。你饿了吗？',
         templateZh: '现在十一点 ___ 了。你饿了吗？',
         py: 'Xiànzài shíyī diǎn bàn le. Nǐ è le ma?',
+        templatePy: 'Xiànzài shíyī diǎn ___ le. Nǐ è le ma?',
+        answerPy: 'bàn',
         vi: 'Bây giờ là 11 giờ rưỡi rồi. Bạn đói chưa?',
         blank: {
           id: 'b2',
@@ -216,6 +238,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '有点儿饿。中午我们在哪儿吃饭？',
         templateZh: '有点儿饿。中午我们 ___ 哪儿吃饭？',
         py: 'Yǒudiǎnr è. Zhōngwǔ wǒmen zài nǎr chīfàn?',
+        templatePy: 'Yǒudiǎnr è. Zhōngwǔ wǒmen ___ nǎr chīfàn?',
+        answerPy: 'zài',
         vi: 'Hơi đói rồi. Trưa nay chúng ta ăn cơm ở đâu?',
         blank: {
           id: 'b3',
@@ -229,6 +253,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '学校前面有一家饭馆，菜很好吃。',
         templateZh: '学校前面 ___ 一家饭馆，菜很好吃。',
         py: 'Xuéxiào qiánmiàn yǒu yì jiā fànguǎn, cài hěn hǎochī.',
+        templatePy: 'Xuéxiào qiánmiàn ___ yì jiā fànguǎn, cài hěn hǎochī.',
+        answerPy: 'yǒu',
         vi: 'Phía trước trường có một quán ăn, món ăn rất ngon.',
         blank: {
           id: 'b4',
@@ -252,6 +278,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '今天的天气比昨天冷一点儿。',
         templateZh: '今天的天气 ___ 昨天冷一点儿。',
         py: 'Jīntiān de tiānqì bǐ zuótiān lěng yìdiǎnr.',
+        templatePy: 'Jīntiān de tiānqì ___ zuótiān lěng yìdiǎnr.',
+        answerPy: 'bǐ',
         vi: 'Thời tiết hôm nay lạnh hơn hôm qua một chút.',
         blank: {
           id: 'b1',
@@ -272,6 +300,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '如果星期六不下雨，我们就去爬山吧！',
         templateZh: '___ 星期六不下雨，我们就去爬山吧！',
         py: 'Rúguǒ xīngqīliù bú xià yǔ, wǒmen jiù qù páshān ba!',
+        templatePy: '___ xīngqīliù bú xià yǔ, wǒmen jiù qù páshān ba!',
+        answerPy: 'Rúguǒ',
         vi: 'Nếu thứ Bảy không mưa thì chúng ta đi leo núi nhé!',
         blank: {
           id: 'b2',
@@ -285,6 +315,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '太好了！你去过那座山吗？',
         templateZh: '太好了！你去 ___ 那座山吗？',
         py: 'Tài hǎo le! Nǐ qùguo nà zuò shān ma?',
+        templatePy: 'Tài hǎo le! Nǐ qù ___ nà zuò shān ma?',
+        answerPy: 'guo',
         vi: 'Tuyệt quá! Bạn đã từng đi ngọn núi đó chưa?',
         blank: {
           id: 'b3',
@@ -298,6 +330,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '没去过，听说那里的风景非常美！',
         templateZh: '___ 去过，听说那里的风景非常美！',
         py: 'Méi qùguo, tīngshuō nàlǐ de fēngjǐng fēicháng měi!',
+        templatePy: '___ qùguo, tīngshuō nàlǐ de fēngjǐng fēicháng měi!',
+        answerPy: 'Méi',
         vi: 'Chưa từng đi, nghe nói phong cảnh ở đó vô cùng đẹp!',
         blank: {
           id: 'b4',
@@ -319,6 +353,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '这碗牛肉面做得真好吃！',
         templateZh: '这碗牛肉面做 ___ 真好吃！',
         py: 'Zhè wǎn niúròumiàn zuò de zhēn hǎochī!',
+        templatePy: 'Zhè wǎn niúròumiàn zuò ___ zhēn hǎochī!',
+        answerPy: 'de',
         vi: 'Bát mì bò này nấu ngon thật đấy!',
         blank: {
           id: 'b1',
@@ -332,6 +368,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '谢谢！您还要喝点儿什么吗？',
         templateZh: '谢谢！您 ___ 要喝点儿什么吗？',
         py: 'Xièxie! Nín hái yào hē diǎnr shénme ma?',
+        templatePy: 'Xièxie! Nín ___ yào hē diǎnr shénme ma?',
+        answerPy: 'hái',
         vi: 'Cảm ơn quý khách! Ngài còn muốn uống thêm gì không ạ?',
         blank: {
           id: 'b2',
@@ -345,6 +383,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '给我来一杯热绿茶吧。请问，地铁站离这儿远吗？',
         templateZh: '给我来一杯热绿茶吧。请问，地铁站 ___ 这儿远吗？',
         py: 'Gěi wǒ lái yì bēi rè lǜchá ba. Qǐngwèn, dìtiězhàn lí zhèr yuǎn ma?',
+        templatePy: 'Gěi wǒ lái yì bēi rè lǜchá ba. Qǐngwèn, dìtiězhàn ___ zhèr yuǎn ma?',
+        answerPy: 'lí',
         vi: 'Cho tôi một ly trà xanh nóng nhé. Xin hỏi ga tàu điện ngầm cách đây xa không?',
         blank: {
           id: 'b3',
@@ -358,6 +398,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '不远，出门一直往前走五分钟就到了。',
         templateZh: '不远，出门一直往前走五分钟 ___ 到了。',
         py: 'Bù yuǎn, chūmén yìzhí wǎng qián zǒu wǔ fēnzhōng jiù dào le.',
+        templatePy: 'Bù yuǎn, chūmén yìzhí wǎng qián zǒu wǔ fēnzhōng ___ dào le.',
+        answerPy: 'jiù',
         vi: 'Không xa đâu, ra cửa cứ đi thẳng về phía trước 5 phút là tới rồi.',
         blank: {
           id: 'b4',
@@ -393,6 +435,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '医生让你多喝热水，别吃太冷的东西。',
         templateZh: '医生 ___ 你多喝热水，别吃太冷的东西。',
         py: 'Yīshēng ràng nǐ duō hē rèshuǐ, bié chī tài lěng de dōngxi.',
+        templatePy: 'Yīshēng ___ nǐ duō hē rèshuǐ, bié chī tài lěng de dōngxi.',
+        answerPy: 'ràng',
         vi: 'Bác sĩ dặn cậu uống nhiều nước ấm, đừng ăn đồ quá lạnh.',
         blank: {
           id: 'b1',
@@ -406,6 +450,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '好的，我上午已经吃过药了。',
         templateZh: '好的，我上午 ___ 吃过药了。',
         py: 'Hǎo de, wǒ shàngwǔ yǐjīng chīguo yào le.',
+        templatePy: 'Hǎo de, wǒ shàngwǔ ___ chīguo yào le.',
+        answerPy: 'yǐjīng',
         vi: 'Ừ, sáng nay mình đã uống thuốc rồi.',
         blank: {
           id: 'b2',
@@ -419,6 +465,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '这几天别太累，好好休息，下周再上课吧。',
         templateZh: '这几天 ___ 太累，好好休息，下周再上课吧。',
         py: 'Zhè jǐ tiān bié tài lèi, hǎohǎo xiūxi, xiàzhōu zài shàngkè ba.',
+        templatePy: 'Zhè jǐ tiān ___ tài lèi, hǎohǎo xiūxi, xiàzhōu zài shàngkè ba.',
+        answerPy: 'bié',
         vi: 'Mấy hôm nay đừng quá mệt, nghỉ ngơi cho khỏe, tuần sau đi học lại nhé.',
         blank: {
           id: 'b3',
@@ -442,6 +490,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '快下雨了，你把窗户关上了吗？',
         templateZh: '快下雨了，你 ___ 窗户关上了吗？',
         py: 'Kuài xià yǔ le, nǐ bǎ chuānghu guānshàng le ma?',
+        templatePy: 'Kuài xià yǔ le, nǐ ___ chuānghu guānshàng le ma?',
+        answerPy: 'bǎ',
         vi: 'Sắp mưa rồi, em đã đóng cửa sổ lại chưa?',
         blank: {
           id: 'b1',
@@ -455,6 +505,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '已经关好了。可是我的手机找不到了！',
         templateZh: '已经关好了。可是我的手机找 ___ 了！',
         py: 'Yǐjīng guānhǎo le. Kěshì wǒ de shǒujī zhǎobudào le!',
+        templatePy: 'Yǐjīng guānhǎo le. Kěshì wǒ de shǒujī zhǎo ___ le!',
+        answerPy: 'budào',
         vi: 'Đóng kỹ rồi ạ. Nhưng mà điện thoại của em tìm không thấy đâu nữa!',
         blank: {
           id: 'b2',
@@ -468,6 +520,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '刚才你是不是把它放在书包里了？',
         templateZh: '___ 你是不是把它放在书包里了？',
         py: 'Gāngcái nǐ shìbushì bǎ tā fàng zài shūbāo lǐ le?',
+        templatePy: '___ nǐ shìbushì bǎ tā fàng zài shūbāo lǐ le?',
+        answerPy: 'Gāngcái',
         vi: 'Vừa nãy có phải em bỏ nó vào trong cặp sách rồi không?',
         blank: {
           id: 'b3',
@@ -481,6 +535,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '啊，找到了！原来被书盖住了。',
         templateZh: '啊，找到了！原来 ___ 书盖住了。',
         py: 'A, zhǎodào le! Yuánlái bèi shū gàizhù le.',
+        templatePy: 'A, zhǎodào le! Yuánlái ___ shū gàizhù le.',
+        answerPy: 'bèi',
         vi: 'A, tìm thấy rồi! Hóa ra bị sách đè che mất.',
         blank: {
           id: 'b4',
@@ -502,6 +558,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '你的汉语说得越来越流利了，有什么好办法吗？',
         templateZh: '你的汉语说得 ___ 流利了，有什么好办法吗？',
         py: 'Nǐ de Hànyǔ shuō de yuèláiyuè liúlì le, yǒu shénme hǎo bànfǎ ma?',
+        templatePy: 'Nǐ de Hànyǔ shuō de ___ liúlì le, yǒu shénme hǎo bànfǎ ma?',
+        answerPy: 'yuèláiyuè',
         vi: 'Tiếng Hán của cậu nói ngày càng lưu loát, có bí quyết gì hay không?',
         blank: {
           id: 'b1',
@@ -515,6 +573,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '其实只要每天坚持练习半小时，就能进步很快。',
         templateZh: '其实 ___ 每天坚持练习半小时，就能进步很快。',
         py: 'Qíshí zhǐyào měitiān jiānchí liànxí bàn xiǎoshí, jiù néng jìnbù hěn kuài.',
+        templatePy: 'Qíshí ___ měitiān jiānchí liànxí bàn xiǎoshí, jiù néng jìnbù hěn kuài.',
+        answerPy: 'zhǐyào',
         vi: 'Thật ra chỉ cần mỗi ngày kiên trì luyện nửa tiếng là có thể tiến bộ rất nhanh.',
         blank: {
           id: 'b2',
@@ -528,6 +588,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '你平时喜欢听广播还是看中国电影？',
         templateZh: '你平时喜欢听广播 ___ 看中国电影？',
         py: 'Nǐ píngshí xǐhuan tīng guǎngbō háishi kàn Zhōngguó diànyǐng?',
+        templatePy: 'Nǐ píngshí xǐhuan tīng guǎngbō ___ kàn Zhōngguó diànyǐng?',
+        answerPy: 'háishi',
         vi: 'Ngày thường cậu thích nghe đài hay xem phim Trung Quốc?',
         blank: {
           id: 'b3',
@@ -541,6 +603,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '我都喜欢！而且我每天先复习汉字，再练对话。',
         templateZh: '我都喜欢！___ 我每天先复习汉字，再练对话。',
         py: 'Wǒ dōu xǐhuan! Érqiě wǒ měitiān xiān fùxí Hànzì, zài liàn duìhuà.',
+        templatePy: 'Wǒ dōu xǐhuan! ___ wǒ měitiān xiān fùxí Hànzì, zài liàn duìhuà.',
+        answerPy: 'Érqiě',
         vi: 'Mình thích cả hai! Hơn nữa mỗi ngày mình ôn chữ Hán trước rồi mới luyện hội thoại.',
         blank: {
           id: 'b4',
@@ -562,6 +626,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '下个月就要放假了，你打算去哪儿玩？',
         templateZh: '下个月 ___ 放假了，你打算去哪儿玩？',
         py: 'Xià gè yuè jiùyào fàngjià le, nǐ dǎsuàn qù nǎr wán?',
+        templatePy: 'Xià gè yuè ___ fàngjià le, nǐ dǎsuàn qù nǎr wán?',
+        answerPy: 'jiùyào',
         vi: 'Tháng sau sắp được nghỉ lễ rồi, cậu dự định đi đâu chơi?',
         blank: {
           id: 'b1',
@@ -575,6 +641,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '我想去北京，因为北京的秋天不仅凉快，而且风景特别美。',
         templateZh: '我想去北京，因为北京的秋天 ___ 凉快，而且风景特别美。',
         py: 'Wǒ xiǎng qù Běijīng, yīnwèi Běijīng de qiūtiān bùjǐn liángkuai, érqiě fēngjǐng tèbié měi.',
+        templatePy: 'Wǒ xiǎng qù Běijīng, yīnwèi Běijīng de qiūtiān ___ liángkuai, érqiě fēngjǐng tèbié měi.',
+        answerPy: 'bùjǐn',
         vi: 'Mình muốn đi Bắc Kinh, vì mùa thu Bắc Kinh không những mát mẻ mà phong cảnh còn đặc biệt đẹp.',
         blank: {
           id: 'b2',
@@ -588,6 +656,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '坐飞机或者坐高铁都可以，我帮你查一下票吧。',
         templateZh: '坐飞机 ___ 坐高铁都可以，我帮你查一下票吧。',
         py: 'Zuò fēijī huòzhě zuò gāotiě dōu kěyǐ, wǒ bāng nǐ chá yíxià piào ba.',
+        templatePy: 'Zuò fēijī ___ zuò gāotiě dōu kěyǐ, wǒ bāng nǐ chá yíxià piào ba.',
+        answerPy: 'huòzhě',
         vi: 'Đi máy bay hoặc tàu cao tốc đều được, để mình tra vé giúp cậu nhé.',
         blank: {
           id: 'b3',
@@ -601,6 +671,8 @@ export const CLOZE_DIALOGUES: ClozeDialogue[] = [
         fullZh: '太感谢你了！回来以后我给你带好吃的礼物。',
         templateZh: '太感谢你了！___ 以后我给你带好吃的礼物。',
         py: 'Tài gǎnxiè nǐ le! Huílái yǐhòu wǒ gěi nǐ dài hǎochī de lǐwù.',
+        templatePy: 'Tài gǎnxiè nǐ le! ___ yǐhòu wǒ gěi nǐ dài hǎochī de lǐwù.',
+        answerPy: 'Huílái',
         vi: 'Cảm ơn cậu nhiều lắm! Sau khi quay về mình sẽ mang quà ngon về cho cậu.',
         blank: {
           id: 'b4',
@@ -835,8 +907,8 @@ export const LISTENING_PASSAGES: ListeningPassage[] = [
         type: 'mcq',
         questionZh: '爷爷平时有什么习惯？',
         questionVi: 'Ông nội ngày thường có thói quen gì?',
-        options: ['早睡早起、喝绿茶、看报纸', '每天去海边游泳', '晚上很晚睡觉', '在医院工作'],
-        answer: '早睡早起、喝绿茶、看报纸',
+        options: ['早睡早起、喝绿茶、看报纸 (Ngủ sớm dậy sớm, uống trà xanh, đọc báo)', '每天去海边游泳 (Mỗi ngày đi biển bơi)', '晚上很晚睡觉 (Tối ngủ rất muộn)', '在医院工作 (Làm việc ở bệnh viện)'],
+        answer: '早睡早起、喝绿茶、看报纸 (Ngủ sớm dậy sớm, uống trà xanh, đọc báo)',
         explanation: '"爷爷每天早睡早起，还常常喝绿茶、看报纸。"',
       },
       {

@@ -1,26 +1,36 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, Square, Eye, EyeOff, CheckCircle2, RotateCcw, Award, Play } from 'lucide-react';
+import { Volume2, Square, CheckCircle2, RotateCcw, Award, Play } from 'lucide-react';
 import { CLOZE_DIALOGUES, ClozeDialogue } from '../data/dialogues';
 import { speakChinese, speakChineseSequence, stopSpeaking, playSfx } from '../utils/audio';
+import { shuffleArray, zhToPinyin } from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 interface DialogueViewProps {
   completedIds: string[];
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onCompleteDialogue: (id: string) => void;
 }
 
 export const DialogueView: React.FC<DialogueViewProps> = ({
   completedIds,
   soundEnabled,
+  showPinyin,
+  showVi,
+  onTogglePinyin,
+  onToggleVi,
   onCompleteDialogue,
 }) => {
   const [levelFilter, setLevelFilter] = useState<0 | 1 | 2 | 3>(0);
   const [activeId, setActiveId] = useState(CLOZE_DIALOGUES[0].id);
-  const [showPinyin, setShowPinyin] = useState(true);
-  const [showVi, setShowVi] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [wrongFlash, setWrongFlash] = useState<string | null>(null);
   const [speakingLineIdx, setSpeakingLineIdx] = useState(-1);
+  // Fresh random seed per mount, dialogue switch, or reset -> options are ALWAYS randomly ordered!
+  const [shuffleSeed, setShuffleSeed] = useState(() => Math.random());
   const stopSeqRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -37,14 +47,29 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
   const active: ClozeDialogue = visible.find((d) => d.id === activeId) || visible[0] || CLOZE_DIALOGUES[0];
 
+  // Randomly shuffle options for every blank in the active dialogue on every load/switch/reset
+  const shuffledOptionsMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const line of active.lines) {
+      if (line.blank) {
+        map[`${active.id}-${line.blank.id}`] = shuffleArray(line.blank.options);
+      }
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active.id, shuffleSeed]);
+
   const totalBlanks = active.lines.filter((l) => l.blank).length;
-  const solvedBlanks = active.lines.filter((l) => l.blank && answers[`${active.id}-${l.blank.id}`] === l.blank.answer).length;
+  const solvedBlanks = active.lines.filter(
+    (l) => l.blank && answers[`${active.id}-${l.blank.id}`] === l.blank.answer
+  ).length;
   const allSolved = totalBlanks > 0 && solvedBlanks === totalBlanks;
 
   const handleSelectDialogue = (id: string) => {
     stopSeqRef.current?.();
     setSpeakingLineIdx(-1);
     setActiveId(id);
+    setShuffleSeed(Math.random());
   };
 
   const handlePickOption = (blankKey: string, opt: string, correctAnswer: string, lineFullZh: string) => {
@@ -93,6 +118,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       if (l.blank) delete cleaned[`${active.id}-${l.blank.id}`];
     });
     setAnswers(cleaned);
+    setShuffleSeed(Math.random());
   };
 
   return (
@@ -118,7 +144,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           ))}
         </div>
         <span className="text-xs font-bold text-[#1F6F5B]">
-          Xong {completedIds.length}/{CLOZE_DIALOGUES.length} · Chọn từ điền chỗ trống
+          Xong {completedIds.length}/{CLOZE_DIALOGUES.length} · Chọn từ điền vào chỗ trống
         </span>
       </div>
 
@@ -178,25 +204,19 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 {speakingLineIdx !== -1 ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 {speakingLineIdx !== -1 ? 'Dừng' : 'Nghe hội thoại'}
               </button>
-              <button
-                type="button"
-                onClick={() => setShowPinyin((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0] text-xs font-semibold text-[#57534E] cursor-pointer"
-              >
-                {showPinyin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />} Pinyin
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowVi((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0] text-xs font-semibold text-[#57534E] cursor-pointer"
-              >
-                {showVi ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />} Nghĩa
-              </button>
+
+              <ExerciseDisplayToggles
+                showPinyin={showPinyin}
+                showVi={showVi}
+                onTogglePinyin={onTogglePinyin}
+                onToggleVi={onToggleVi}
+              />
+
               <button
                 type="button"
                 onClick={handleReset}
                 className="p-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0] text-[#57534E] hover:text-[#C83E2B] cursor-pointer"
-                title="Làm lại"
+                title="Làm lại & xáo trộn đáp án"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -209,7 +229,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               const blankKey = line.blank ? `${active.id}-${line.blank.id}` : '';
               const solved = line.blank ? answers[blankKey] === line.blank.answer : true;
               const isSpeaking = speakingLineIdx === idx;
-              const parts = line.templateZh.split('___');
+              const zhParts = line.templateZh.split('___');
+              const pyParts = line.blank && line.templatePy ? line.templatePy.split('___') : null;
+              const options = line.blank ? shuffledOptionsMap[blankKey] || line.blank.options : [];
 
               return (
                 <div key={idx} className={`flex ${isA ? 'justify-start' : 'justify-end'}`}>
@@ -236,12 +258,13 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                       </button>
                     </div>
 
+                    {/* Hanzi line with exact inline blank */}
                     <div className="font-serif-cn text-base sm:text-lg font-bold text-[#1C1917] leading-relaxed">
                       {line.blank ? (
                         <>
-                          {parts[0]}
+                          {zhParts[0]}
                           <span
-                            className={`inline-block mx-1 px-2 py-0.5 rounded-lg border-2 ${
+                            className={`inline-block mx-1 px-2 py-0.5 rounded-lg border-2 transition ${
                               solved
                                 ? 'bg-[#1F6F5B] text-white border-[#1F6F5B]'
                                 : 'bg-white text-[#C83E2B] border-dashed border-[#C83E2B]'
@@ -249,36 +272,65 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                           >
                             {solved ? line.blank.answer : '____'}
                           </span>
-                          {parts[1]}
+                          {zhParts[1]}
                         </>
                       ) : (
                         line.fullZh
                       )}
                     </div>
 
+                    {/* Pinyin line — blank sits at the EXACT matching slot! */}
                     {showPinyin && (
-                      <div className="text-xs font-medium text-[#C83E2B] mt-1">
-                        {solved ? line.py : line.py.replace(/[^\s,.?!]+/, '...')}
+                      <div className="text-xs font-medium text-[#C83E2B] mt-1 leading-relaxed">
+                        {pyParts && pyParts.length === 2 ? (
+                          <>
+                            {pyParts[0]}
+                            <span
+                              className={`inline-block mx-0.5 px-1.5 rounded font-extrabold ${
+                                solved
+                                  ? 'bg-[#1F6F5B]/15 text-[#1F6F5B]'
+                                  : 'bg-white text-[#C83E2B] border border-dashed border-[#C83E2B]/60'
+                              }`}
+                            >
+                              {solved ? line.answerPy || zhToPinyin(line.blank!.answer) : '___'}
+                            </span>
+                            {pyParts[1]}
+                          </>
+                        ) : (
+                          line.py
+                        )}
                       </div>
                     )}
+
                     {showVi && <div className="text-xs text-[#57534E] mt-0.5">{line.vi}</div>}
 
+                    {/* Randomly shuffled options for unsolved blank */}
                     {line.blank && !solved && (
                       <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-[#E7DDD0]/70">
-                        {line.blank.options.map((opt) => {
+                        {options.map((opt) => {
                           const isWrong = wrongFlash === `${blankKey}-${opt}`;
+                          const optPy = showPinyin ? zhToPinyin(opt) : '';
                           return (
                             <button
                               key={opt}
                               type="button"
                               onClick={() => handlePickOption(blankKey, opt, line.blank!.answer, line.fullZh)}
-                              className={`px-3 py-1 rounded-xl font-serif-cn text-base font-bold border transition cursor-pointer ${
+                              className={`px-3 py-1.5 rounded-xl border transition cursor-pointer flex flex-col items-center leading-tight ${
                                 isWrong
                                   ? 'bg-red-500 text-white border-red-500 animate-shake'
-                                  : 'bg-white hover:bg-[#1C1917] hover:text-white border-[#D6CEC2] text-[#1C1917]'
+                                  : 'bg-white hover:bg-[#1C1917] hover:text-white border-[#D6CEC2] text-[#1C1917] group'
                               }`}
                             >
-                              {opt}
+                              <span className="font-serif-cn text-base font-bold">{opt}</span>
+                              {optPy && (
+                                <span
+                                  className={`text-[10px] font-semibold ${
+                                    isWrong ? 'text-white/90' : 'text-[#C83E2B] group-hover:text-amber-200'
+                                  }`}
+                                >
+                                  {optPy}
+                                </span>
+                              )}
                             </button>
                           );
                         })}

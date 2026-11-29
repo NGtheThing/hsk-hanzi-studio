@@ -11,6 +11,8 @@ export type PracticeSubTab = 'dialogues' | 'listening' | 'exams' | 'arcade';
 interface PracticeHubViewProps {
   initialSubTab?: PracticeSubTab;
   progress: UserProgress;
+  onToggleExercisePinyin: () => void;
+  onToggleExerciseVi: () => void;
   onCompleteDialogue: (id: string) => void;
   onCompletePassage: (id: string) => void;
   onFinishExam: (examId: string, score: number, maxScore: number, passed: boolean) => void;
@@ -20,6 +22,8 @@ interface PracticeHubViewProps {
 export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
   initialSubTab = 'dialogues',
   progress,
+  onToggleExercisePinyin,
+  onToggleExerciseVi,
   onCompleteDialogue,
   onCompletePassage,
   onFinishExam,
@@ -62,6 +66,10 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
         <DialogueView
           completedIds={progress.dialoguesDone}
           soundEnabled={progress.soundEnabled}
+          showPinyin={progress.exerciseShowPinyin}
+          showVi={progress.exerciseShowVi}
+          onTogglePinyin={onToggleExercisePinyin}
+          onToggleVi={onToggleExerciseVi}
           onCompleteDialogue={onCompleteDialogue}
         />
       )}
@@ -70,6 +78,10 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
         <ListeningView
           completedIds={progress.passagesDone}
           soundEnabled={progress.soundEnabled}
+          showPinyin={progress.exerciseShowPinyin}
+          showVi={progress.exerciseShowVi}
+          onTogglePinyin={onToggleExercisePinyin}
+          onToggleVi={onToggleExerciseVi}
           onCompletePassage={onCompletePassage}
         />
       )}
@@ -78,11 +90,24 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
         <ExamView
           examResults={progress.examResults}
           soundEnabled={progress.soundEnabled}
+          showPinyin={progress.exerciseShowPinyin}
+          showVi={progress.exerciseShowVi}
+          onTogglePinyin={onToggleExercisePinyin}
+          onToggleVi={onToggleExerciseVi}
           onFinishExam={onFinishExam}
         />
       )}
 
-      {sub === 'arcade' && <ArcadeView progress={progress} onAddXp={onAddXp} />}
+      {sub === 'arcade' && (
+        <ArcadeView
+          progress={progress}
+          showPinyin={progress.exerciseShowPinyin}
+          showVi={progress.exerciseShowVi}
+          onTogglePinyin={onToggleExercisePinyin}
+          onToggleVi={onToggleExerciseVi}
+          onAddXp={onAddXp}
+        />
+      )}
     </div>
   );
 };

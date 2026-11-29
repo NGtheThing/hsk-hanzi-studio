@@ -16,10 +16,22 @@ import {
 import { HSK_MOCK_EXAMS, HskMockExam } from '../data/exams';
 import { speakChinese, stopSpeaking, playSfx } from '../utils/audio';
 import { ExamResultRecord } from '../utils/storage';
+import {
+  hidePromptTranslation,
+  parseBilingualOption,
+  shuffleArray,
+  shuffleTokens,
+  zhToPinyin,
+} from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 interface ExamViewProps {
   examResults: Record<string, ExamResultRecord>;
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onFinishExam: (examId: string, score: number, maxScore: number, passed: boolean) => void;
 }
 
@@ -35,7 +47,15 @@ const LEVEL_INFO: Record<1 | 2 | 3, string> = {
   3: '20 câu (7 Nghe + 7 Đọc + 6 Xếp câu) · 25 phút · Đạt ≥ 180/300',
 };
 
-export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, onFinishExam }) => {
+export const ExamView: React.FC<ExamViewProps> = ({
+  examResults,
+  soundEnabled,
+  showPinyin,
+  showVi,
+  onTogglePinyin,
+  onToggleVi,
+  onFinishExam,
+}) => {
   const [levelTab, setLevelTab] = useState<1 | 2 | 3>(1);
   const [activeExam, setActiveExam] = useState<HskMockExam | null>(null);
   const [qIdx, setQIdx] = useState(0);
@@ -65,9 +85,18 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft]);
 
+  // Create a freshly randomized exam instance every time user starts or retakes
   const startExam = (exam: HskMockExam) => {
     stopSpeaking();
-    setActiveExam(exam);
+    const randomizedExam: HskMockExam = {
+      ...exam,
+      questions: exam.questions.map((q) => ({
+        ...q,
+        options: q.type === 'mcq' && q.options ? shuffleArray(q.options) : q.options,
+        tokens: q.type === 'order' && q.tokens ? shuffleTokens(q.tokens, q.answer) : q.tokens,
+      })),
+    };
+    setActiveExam(randomizedExam);
     setQIdx(0);
     setAnswers({});
     setOrderMap({});
@@ -151,7 +180,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
             <div className="flex justify-center gap-2">
               <button
                 type="button"
-                onClick={() => startExam(activeExam)}
+                onClick={() => startExam(HSK_MOCK_EXAMS.find((e) => e.id === activeExam.id) || activeExam)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C83E2B] text-white text-xs font-bold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Làm lại
@@ -219,6 +248,8 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
 
     const q = activeExam.questions[qIdx];
     const currentOrder = orderMap[qIdx] || [];
+    const sentencePy = showPinyin && q.sentence ? zhToPinyin(q.sentence) : '';
+    const displayPrompt = q.type === 'order' && !showVi ? hidePromptTranslation(q.prompt) : q.prompt;
 
     const handleToggleOrderToken = (tIdx: number) => {
       if (!q.tokens) return;
@@ -257,7 +288,13 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ExerciseDisplayToggles
+              showPinyin={showPinyin}
+              showVi={showVi}
+              onTogglePinyin={onTogglePinyin}
+              onToggleVi={onToggleVi}
+            />
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold ${
                 secondsLeft < 120 ? 'bg-red-100 text-red-700 animate-pulse' : 'bg-[#FAF7F2] text-[#1C1917]'
@@ -333,7 +370,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
                   <button
                     type="button"
                     onClick={() => speakChinese(q.audioText!, 0.55)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold cursor-pointer"
                   >
                     <Snail className="w-4 h-4" /> Chậm
                   </button>
@@ -342,17 +379,19 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
             )}
 
             {q.sentence && (
-              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] font-serif-cn text-xl font-bold text-[#1C1917] text-center">
-                {q.sentence}
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] text-center space-y-1">
+                <div className="font-serif-cn text-xl font-bold text-[#1C1917]">{q.sentence}</div>
+                {sentencePy && <div className="text-xs font-semibold text-[#C83E2B]">{sentencePy}</div>}
               </div>
             )}
 
-            <h3 className="text-base font-extrabold text-[#1C1917]">{q.prompt}</h3>
+            <h3 className="text-base font-extrabold text-[#1C1917]">{displayPrompt}</h3>
 
             {(q.type === 'mcq' || q.type === 'tf') && q.options && (
               <div className={`grid gap-2 ${q.type === 'tf' ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
                 {q.options.map((opt, oi) => {
                   const selected = answers[qIdx] === opt;
+                  const parsed = parseBilingualOption(opt);
                   return (
                     <button
                       key={opt}
@@ -361,7 +400,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
                         playSfx('click', soundEnabled);
                         setAnswers((prev) => ({ ...prev, [qIdx]: opt }));
                       }}
-                      className={`p-3 rounded-2xl border-2 text-left text-sm font-bold transition cursor-pointer flex items-center gap-2 ${
+                      className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-2.5 ${
                         selected
                           ? 'bg-[#1C1917] text-white border-[#1C1917]'
                           : 'bg-[#FAF7F2] hover:bg-[#F3EDE3] text-[#1C1917] border-[#EDE5D8]'
@@ -374,7 +413,25 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
                       >
                         {String.fromCharCode(65 + oi)}
                       </span>
-                      <span>{opt}</span>
+                      {parsed.zh ? (
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-baseline gap-x-2">
+                            <span className="font-serif-cn text-base font-bold">{parsed.zh}</span>
+                            {showPinyin && parsed.py && (
+                              <span className={`text-xs font-semibold ${selected ? 'text-amber-200' : 'text-[#C83E2B]'}`}>
+                                {parsed.py}
+                              </span>
+                            )}
+                          </div>
+                          {showVi && parsed.vi && (
+                            <div className={`text-xs font-medium ${selected ? 'text-white/80' : 'text-[#57534E]'}`}>
+                              {parsed.vi}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-sm font-bold">{opt}</span>
+                      )}
                     </button>
                   );
                 })}
@@ -403,19 +460,21 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
                 <div className="flex flex-wrap gap-1.5">
                   {q.tokens.map((tok, tIdx) => {
                     const used = currentOrder.includes(tIdx);
+                    const tokPy = showPinyin ? zhToPinyin(tok) : '';
                     return (
                       <button
                         key={tIdx}
                         type="button"
                         disabled={used}
                         onClick={() => handleToggleOrderToken(tIdx)}
-                        className={`px-3.5 py-1.5 rounded-xl font-serif-cn text-base font-bold border-2 cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-xl border-2 cursor-pointer flex flex-col items-center leading-tight ${
                           used
                             ? 'opacity-30 border-transparent bg-[#F3EDE3]'
                             : 'bg-white border-[#E7DDD0] hover:border-[#C83E2B]'
                         }`}
                       >
-                        {tok}
+                        <span className="font-serif-cn text-base font-bold text-[#1C1917]">{tok}</span>
+                        {tokPy && <span className="text-[10px] font-semibold text-[#C83E2B]">{tokPy}</span>}
                       </button>
                     );
                   })}
@@ -463,7 +522,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ examResults, soundEnabled, o
     );
   }
 
-  // ==================== EXAM CATALOG (CLEAN, ZERO REPEATED META PILLS) ====================
+  // ==================== EXAM CATALOG ====================
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-2xl px-4 py-3 border border-[#EDE5D8] flex flex-wrap items-center justify-between gap-2">

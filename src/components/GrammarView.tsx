@@ -8,8 +8,6 @@ import {
   ChevronRight,
   ChevronLeft,
   RotateCcw,
-  Eye,
-  EyeOff,
   Award,
   Search,
   ListChecks,
@@ -20,6 +18,8 @@ import { OFFICIAL_GRAMMAR_SYLLABUS } from '../data/grammarSyllabus';
 import { HSK30_WORDS, HskWord } from '../data/hskWords';
 import { speakChinese, playSfx } from '../utils/audio';
 import { normalizeText } from '../utils/tones';
+import { hidePromptTranslation, shuffleArray, shuffleTokens, zhToPinyin } from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 export const ALL_GRAMMAR_LESSONS: GrammarPoint[] = [...GRAMMAR_DATA, ...EXTRA_GRAMMAR_DATA].sort(
   (a, b) => a.level - b.level || a.order - b.order
@@ -28,6 +28,10 @@ export const ALL_GRAMMAR_LESSONS: GrammarPoint[] = [...GRAMMAR_DATA, ...EXTRA_GR
 interface GrammarViewProps {
   completedIds: string[];
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
+  onTogglePinyin: () => void;
+  onToggleVi: () => void;
   onCompleteGrammar: (id: string) => void;
   onInspectWord: (word: HskWord) => void;
 }
@@ -36,8 +40,14 @@ const ExerciseCard: React.FC<{
   ex: GrammarExercise;
   index: number;
   soundEnabled: boolean;
+  showPinyin: boolean;
+  showVi: boolean;
   onSolved: () => void;
-}> = ({ ex, index, soundEnabled, onSolved }) => {
+}> = ({ ex, index, soundEnabled, showPinyin, showVi, onSolved }) => {
+  // Fresh random shuffle every time this exercise card mounts!
+  const [shuffledOpts] = useState<string[]>(() => (ex.options ? shuffleArray(ex.options) : []));
+  const [shuffledToks] = useState<string[]>(() => (ex.tokens ? shuffleTokens(ex.tokens, ex.answer) : []));
+
   const [selectedOpt, setSelectedOpt] = useState<string | null>(null);
   const [ordered, setOrdered] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -48,6 +58,7 @@ const ExerciseCard: React.FC<{
     if (opt === ex.answer) {
       setStatus('correct');
       playSfx('correct', soundEnabled);
+      if (ex.sentence) speakChinese(ex.sentence.replace(/\s*___\s*/, ex.answer), 0.85);
       onSolved();
     } else {
       setStatus('wrong');
@@ -63,8 +74,8 @@ const ExerciseCard: React.FC<{
   };
 
   const handleCheckOrder = () => {
-    if (!ex.tokens) return;
-    const built = ordered.map((i) => ex.tokens![i]).join('');
+    if (!shuffledToks.length) return;
+    const built = ordered.map((i) => shuffledToks[i]).join('');
     if (built === ex.answer) {
       setStatus('correct');
       playSfx('correct', soundEnabled);
@@ -75,6 +86,11 @@ const ExerciseCard: React.FC<{
       playSfx('wrong', soundEnabled);
     }
   };
+
+  const displayPrompt = showVi ? ex.promptVi : hidePromptTranslation(ex.promptVi);
+  const zhParts = ex.sentence ? ex.sentence.split('___') : [];
+  const rawPinyinHint = ex.pinyinHint || (ex.sentence ? zhToPinyin(ex.sentence) : '');
+  const pyParts = rawPinyinHint ? rawPinyinHint.split('___') : [];
 
   return (
     <div
@@ -97,25 +113,67 @@ const ExerciseCard: React.FC<{
         )}
       </div>
 
-      <p className="text-sm font-bold text-[#1C1917] mb-2.5">{ex.promptVi}</p>
+      <p className="text-sm font-bold text-[#1C1917] mb-2.5">{displayPrompt}</p>
 
-      {ex.type === 'fill' && ex.options && (
+      {ex.type === 'fill' && shuffledOpts.length > 0 && (
         <div className="space-y-2.5">
-          <div className="p-3 rounded-xl bg-white border border-[#EDE5D8]">
-            <div className="font-serif-cn text-lg font-bold text-[#1C1917]">{ex.sentence}</div>
-            {ex.pinyinHint && <div className="text-xs text-[#78716C] mt-0.5">{ex.pinyinHint}</div>}
-          </div>
+          {ex.sentence && (
+            <div className="p-3 rounded-xl bg-white border border-[#EDE5D8]">
+              <div className="font-serif-cn text-lg font-bold text-[#1C1917]">
+                {zhParts.length === 2 ? (
+                  <>
+                    {zhParts[0]}
+                    <span
+                      className={`inline-block mx-1 px-2 py-0.5 rounded-lg border-2 ${
+                        status === 'correct'
+                          ? 'bg-[#1F6F5B] text-white border-[#1F6F5B]'
+                          : 'bg-[#FAF7F2] text-[#C83E2B] border-dashed border-[#C83E2B]'
+                      }`}
+                    >
+                      {status === 'correct' ? ex.answer : '____'}
+                    </span>
+                    {zhParts[1]}
+                  </>
+                ) : (
+                  ex.sentence
+                )}
+              </div>
+              {showPinyin && rawPinyinHint && (
+                <div className="text-xs font-medium text-[#C83E2B] mt-1">
+                  {pyParts.length === 2 ? (
+                    <>
+                      {pyParts[0]}
+                      <span
+                        className={`inline-block mx-0.5 px-1.5 rounded font-bold ${
+                          status === 'correct'
+                            ? 'bg-[#1F6F5B]/15 text-[#1F6F5B]'
+                            : 'bg-[#FAF7F2] text-[#C83E2B] border border-dashed border-[#C83E2B]/50'
+                        }`}
+                      >
+                        {status === 'correct' ? zhToPinyin(ex.answer) : '___'}
+                      </span>
+                      {pyParts[1]}
+                    </>
+                  ) : (
+                    rawPinyinHint
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
-            {ex.options.map((opt) => {
+            {shuffledOpts.map((opt) => {
               const isSelected = selectedOpt === opt;
               const isRight = status === 'correct' && opt === ex.answer;
               const isWrongChoice = status === 'wrong' && isSelected;
+              const optPy = showPinyin ? zhToPinyin(opt) : '';
               return (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => handleSelectFill(opt)}
-                  className={`py-2 px-3 rounded-xl font-serif-cn text-base font-bold border transition cursor-pointer ${
+                  className={`py-2 px-3 rounded-xl border transition cursor-pointer flex flex-col items-center leading-tight ${
                     isRight
                       ? 'bg-[#1F6F5B] text-white border-[#1F6F5B]'
                       : isWrongChoice
@@ -123,7 +181,12 @@ const ExerciseCard: React.FC<{
                         : 'bg-white hover:bg-[#F3EDE3] text-[#1C1917] border-[#E2D8C8]'
                   }`}
                 >
-                  {opt}
+                  <span className="font-serif-cn text-base font-bold">{opt}</span>
+                  {optPy && (
+                    <span className={`text-[11px] font-semibold ${isRight || isWrongChoice ? 'text-white/85' : 'text-[#C83E2B]'}`}>
+                      {optPy}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -131,7 +194,7 @@ const ExerciseCard: React.FC<{
         </div>
       )}
 
-      {ex.type === 'order' && ex.tokens && (
+      {ex.type === 'order' && shuffledToks.length > 0 && (
         <div className="space-y-2.5">
           <div className="min-h-[48px] p-2 rounded-xl bg-white border-2 border-dashed border-[#D6CEC2] flex flex-wrap items-center gap-1.5">
             {ordered.length === 0 ? (
@@ -144,28 +207,30 @@ const ExerciseCard: React.FC<{
                   onClick={() => handleToggleToken(tokIdx)}
                   className="px-3 py-1 rounded-xl bg-[#1C1917] text-white font-serif-cn text-base font-semibold cursor-pointer"
                 >
-                  {ex.tokens![tokIdx]}
+                  {shuffledToks[tokIdx]}
                 </button>
               ))
             )}
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {ex.tokens.map((tok, i) => {
+            {shuffledToks.map((tok, i) => {
               const used = ordered.includes(i);
+              const tokPy = showPinyin ? zhToPinyin(tok) : '';
               return (
                 <button
                   key={i}
                   type="button"
                   disabled={used}
                   onClick={() => handleToggleToken(i)}
-                  className={`px-3 py-1.5 rounded-xl font-serif-cn text-base font-bold border cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl border cursor-pointer flex flex-col items-center leading-tight ${
                     used
                       ? 'bg-[#EDE5D8]/50 text-[#A8A29E] border-transparent cursor-not-allowed'
                       : 'bg-white hover:bg-[#F3EDE3] text-[#1C1917] border-[#D6CEC2]'
                   }`}
                 >
-                  {tok}
+                  <span className="font-serif-cn text-base font-bold">{tok}</span>
+                  {tokPy && <span className="text-[10px] font-semibold text-[#C83E2B]">{tokPy}</span>}
                 </button>
               );
             })}
@@ -174,7 +239,7 @@ const ExerciseCard: React.FC<{
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={ordered.length !== ex.tokens.length || status === 'correct'}
+              disabled={ordered.length !== shuffledToks.length || status === 'correct'}
               onClick={handleCheckOrder}
               className="px-4 py-1.5 rounded-xl bg-[#C83E2B] disabled:opacity-40 text-white text-xs font-bold cursor-pointer"
             >
@@ -212,13 +277,16 @@ const ExerciseCard: React.FC<{
 export const GrammarView: React.FC<GrammarViewProps> = ({
   completedIds,
   soundEnabled,
+  showPinyin,
+  showVi,
+  onTogglePinyin,
+  onToggleVi,
   onCompleteGrammar,
   onInspectWord,
 }) => {
   const [viewMode, setViewMode] = useState<'lessons' | 'syllabus'>('lessons');
   const [levelFilter, setLevelFilter] = useState<0 | 1 | 2 | 3>(0);
   const [activeId, setActiveId] = useState<string>(ALL_GRAMMAR_LESSONS[0].id);
-  const [showPinyin, setShowPinyin] = useState(true);
   const [solvedMap, setSolvedMap] = useState<Record<string, Set<number>>>({});
 
   const [sylSearch, setSylSearch] = useState('');
@@ -317,7 +385,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex p-0.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0]">
             {([0, 1, 2, 3] as const).map((lvl) => (
               <button
@@ -341,8 +409,15 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
             ))}
           </div>
 
-          {viewMode === 'syllabus' && (
-            <>
+          {viewMode === 'lessons' ? (
+            <ExerciseDisplayToggles
+              showPinyin={showPinyin}
+              showVi={showVi}
+              onTogglePinyin={onTogglePinyin}
+              onToggleVi={onToggleVi}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
               <select
                 value={sylGroup}
                 onChange={(e) => setSylGroup(e.target.value)}
@@ -365,10 +440,10 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                   className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7DDD0] text-xs focus:outline-none focus:border-[#1F6F5B]"
                 />
               </div>
-              <span className="text-xs font-bold text-[#78716C] ml-auto">
+              <span className="text-xs font-bold text-[#78716C]">
                 {filteredSyllabus.length}/{OFFICIAL_GRAMMAR_SYLLABUS.length}
               </span>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -434,14 +509,12 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               </div>
             </div>
 
-            {/* Formula */}
             <div className="rounded-2xl bg-[#231F1D] text-[#FAF7F2] px-4 py-3.5">
               <div className="font-serif-cn text-base sm:text-lg font-bold tracking-wide leading-relaxed">
                 {activeLesson.pattern}
               </div>
             </div>
 
-            {/* Usage & Tip */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] space-y-1">
                 <div className="text-xs font-extrabold text-[#1F6F5B] flex items-center gap-1">
@@ -460,7 +533,6 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               </div>
             </div>
 
-            {/* Related Words */}
             {relatedWords.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-bold text-[#78716C] mr-1">Từ liên quan:</span>
@@ -472,25 +544,14 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#E7DDD0] cursor-pointer"
                   >
                     <span className="font-hanzi text-lg font-bold text-[#1C1917]">{w.hanzi}</span>
-                    <span className="text-xs font-bold text-[#C83E2B]">{w.pinyin}</span>
+                    {showPinyin && <span className="text-xs font-bold text-[#C83E2B]">{w.pinyin}</span>}
                   </button>
                 ))}
               </div>
             )}
 
-            {/* Examples */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase text-[#78716C]">Ví dụ (Chạm để nghe)</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowPinyin((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#57534E] hover:text-[#C83E2B] cursor-pointer"
-                >
-                  {showPinyin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  Pinyin
-                </button>
-              </div>
+              <h3 className="text-xs font-extrabold uppercase text-[#78716C]">Ví dụ (Chạm để nghe)</h3>
               <div className="space-y-2">
                 {activeLesson.examples.map((ex, i) => (
                   <div
@@ -506,7 +567,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                         </span>
                       </div>
                       {showPinyin && <div className="text-xs font-medium text-[#C83E2B] mt-0.5">{ex.py}</div>}
-                      <div className="text-xs sm:text-sm text-[#57534E] mt-0.5">{ex.vi}</div>
+                      {showVi && <div className="text-xs sm:text-sm text-[#57534E] mt-0.5">{ex.vi}</div>}
                     </div>
                     <Volume2 className="w-4 h-4 text-[#A8A29E] group-hover:text-[#C83E2B] shrink-0 mt-1" />
                   </div>
@@ -514,7 +575,6 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               </div>
             </div>
 
-            {/* Exercises */}
             <div className="space-y-2.5 pt-2 border-t border-[#F3EDE3]">
               <h3 className="text-sm font-extrabold text-[#1C1917]">Bài tập (+30 XP)</h3>
               <div className="space-y-2.5">
@@ -524,6 +584,8 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     ex={ex}
                     index={i}
                     soundEnabled={soundEnabled}
+                    showPinyin={showPinyin}
+                    showVi={showVi}
                     onSolved={() => handleExerciseSolved(activeLesson.id, i, activeLesson.exercises.length)}
                   />
                 ))}

@@ -25,9 +25,13 @@ import { HSK30_WORDS, HskWord } from '../data/hskWords';
 import { speakChinese, playSfx, VOICE_OPTIONS, VoiceId, getVoicePreference, setVoicePreference } from '../utils/audio';
 import { TONE_META } from '../utils/tones';
 import { UserProgress } from '../utils/storage';
+import { shuffleArray } from '../utils/exerciseHelpers';
+import { ExerciseDisplayToggles } from './ExerciseDisplayToggles';
 
 interface PinyinViewProps {
   progress: UserProgress;
+  showVi: boolean;
+  onToggleVi: () => void;
   onSkipBasics: (skipped: boolean) => void;
   onCompleteBasics: () => void;
   onCompleteCompoundDrill: (drillId: string) => void;
@@ -62,6 +66,8 @@ function createSpeechRecognition(): SpeechRecLike | null {
 
 export const PinyinView: React.FC<PinyinViewProps> = ({
   progress,
+  showVi,
+  onToggleVi,
   onSkipBasics,
   onCompleteBasics,
   onCompleteCompoundDrill,
@@ -84,6 +90,7 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizCorrectCount, setQuizCorrectCount] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [quizSeed, setQuizSeed] = useState(() => Math.random());
 
   // Mic recognition
   const [listeningTarget, setListeningTarget] = useState<string | null>(null);
@@ -119,8 +126,9 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
   const quizOptions = useMemo(() => {
     const w = activeDrill.words[quizIdx];
     if (!w) return [];
-    return [w.py, ...w.distractors].sort((a, b) => a.localeCompare(b));
-  }, [activeDrill, quizIdx]);
+    return shuffleArray([w.py, ...w.distractors]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDrill.id, quizIdx, quizSeed]);
 
   const startMicCheck = (targetZh: string) => {
     if (!micSupported) return;
@@ -604,32 +612,41 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
                 <p className="text-xs text-[#78716C]">{activeDrill.tip}</p>
               </div>
 
-              <div className="inline-flex p-1 rounded-xl bg-[#F3EDE3]">
-                <button
-                  type="button"
-                  onClick={() => setDrillMode('listen-speak')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                    drillMode === 'listen-speak' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                  }`}
-                >
-                  <Layers className="w-3.5 h-3.5 inline mr-1" /> Luyện đọc
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrillMode('quiz');
-                    setQuizIdx(0);
-                    setQuizPicked(null);
-                    setQuizCorrectCount(0);
-                    setQuizDone(false);
-                    speakChinese(activeDrill.words[0].zh, 0.8);
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                    drillMode === 'quiz' ? 'bg-white text-[#1F6F5B] shadow-xs' : 'text-[#57534E]'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5 inline mr-1" /> Kiểm tra
-                </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ExerciseDisplayToggles
+                  hidePinyinToggle
+                  showPinyin={false}
+                  showVi={showVi}
+                  onToggleVi={onToggleVi}
+                />
+                <div className="inline-flex p-1 rounded-xl bg-[#F3EDE3]">
+                  <button
+                    type="button"
+                    onClick={() => setDrillMode('listen-speak')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      drillMode === 'listen-speak' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5 inline mr-1" /> Luyện đọc
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrillMode('quiz');
+                      setQuizIdx(0);
+                      setQuizPicked(null);
+                      setQuizCorrectCount(0);
+                      setQuizDone(false);
+                      setQuizSeed(Math.random());
+                      speakChinese(activeDrill.words[0].zh, 0.8);
+                    }}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      drillMode === 'quiz' ? 'bg-white text-[#1F6F5B] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 inline mr-1" /> Kiểm tra
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -649,7 +666,7 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
                             <span className="font-hanzi text-2xl sm:text-3xl font-bold text-[#1C1917]">{w.zh}</span>
                             <span className="text-sm font-extrabold text-[#C83E2B]">{w.py}</span>
                           </div>
-                          <div className="text-xs text-[#57534E]">{w.vi}</div>
+                          {showVi && <div className="text-xs text-[#57534E]">{w.vi}</div>}
                           {w.ruleNote && (
                             <div className="text-[11px] font-bold text-[#1F6F5B] mt-0.5">{w.ruleNote}</div>
                           )}
@@ -715,6 +732,7 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
                       setQuizPicked(null);
                       setQuizCorrectCount(0);
                       setQuizDone(false);
+                      setQuizSeed(Math.random());
                       speakChinese(activeDrill.words[0].zh, 0.8);
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C83E2B] text-white text-xs font-bold cursor-pointer"
@@ -737,7 +755,7 @@ export const PinyinView: React.FC<PinyinViewProps> = ({
                 </div>
                 <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EDE5D8] text-center space-y-2.5">
                   <div className="font-hanzi text-5xl text-[#1C1917]">{activeDrill.words[quizIdx].zh}</div>
-                  <div className="text-xs font-semibold text-[#57534E]">{activeDrill.words[quizIdx].vi}</div>
+                  {showVi && <div className="text-xs font-semibold text-[#57534E]">{activeDrill.words[quizIdx].vi}</div>}
                   <div className="flex justify-center gap-2">
                     <button
                       type="button"
